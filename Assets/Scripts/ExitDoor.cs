@@ -1,8 +1,10 @@
+using System;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
 /// <summary>
 /// Level exit trigger. Can require one or more PressurePlates to be pressed before unlocking.
+/// Triggers LevelCompleted when reached while unlocked.
 /// </summary>
 [RequireComponent(typeof(Collider2D))]
 public class ExitDoor : MonoBehaviour
@@ -16,8 +18,12 @@ public class ExitDoor : MonoBehaviour
     private Renderer _renderer;
     private MaterialPropertyBlock _propBlock;
     private bool _isUnlocked;
+    private bool _completed;
 
     public bool IsUnlocked => _isUnlocked;
+    public string NextSceneName => nextSceneName;
+
+    public event Action<string> LevelCompleted;
 
     private void Awake()
     {
@@ -58,7 +64,7 @@ public class ExitDoor : MonoBehaviour
 
     private void OnTriggerEnter2D(Collider2D other)
     {
-        if (!_isUnlocked)
+        if (!_isUnlocked || _completed)
         {
             return;
         }
@@ -66,6 +72,14 @@ public class ExitDoor : MonoBehaviour
         int playerLayer = LayerMask.NameToLayer("Player");
         if (other.gameObject.layer != playerLayer && !other.CompareTag("Player"))
         {
+            return;
+        }
+
+        _completed = true;
+
+        if (LevelCompleted != null)
+        {
+            LevelCompleted.Invoke(nextSceneName);
             return;
         }
 
