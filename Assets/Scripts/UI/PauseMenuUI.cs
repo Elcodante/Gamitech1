@@ -173,7 +173,7 @@ namespace Gamitech.UI
                 pausePanel.SetActive(false);
             }
 
-            bool gameEnded = (_playerDeath != null && _playerDeath.IsOutOfLives) ||
+            bool gameEnded = (_playerDeath != null && (_playerDeath.IsOutOfLives || _playerDeath.IsDyingOrRespawning)) ||
                              (_exitDoor != null && _exitDoor.IsUnlocked && !gameObject.activeInHierarchy);
 
             if (_playerMovement != null && !gameEnded)
