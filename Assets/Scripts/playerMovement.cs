@@ -2,15 +2,20 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 
 /// <summary>
-/// Handles 2D horizontal movement (A/D) while grounded and jumping (Space)
-/// using the Unity Input System. Horizontal steering is disabled while airborne.
+/// Handles 2D movement (A/D on ground and in air), variable-height jumping
+/// (short tap vs long hold Space), sprite flipping, and Animator state updates.
 /// </summary>
 [RequireComponent(typeof(Rigidbody2D), typeof(BoxCollider2D))]
 public class playerMovement : MonoBehaviour
 {
+    private static readonly int SpeedHash = Animator.StringToHash("Speed");
+    private static readonly int IsGroundedHash = Animator.StringToHash("IsGrounded");
+    private static readonly int VerticalVelocityHash = Animator.StringToHash("VerticalVelocity");
+
     [Header("Movement")]
-    [SerializeField] private float moveSpeed = 6f;
-    [SerializeField] private float jumpForce = 10f;
+    [SerializeField] private float moveSpeed = 5f;
+    [SerializeField] private float jumpForce = 10.5f;
+    [SerializeField, Range(0.1f, 1f)] private float jumpCutMultiplier = 0.45f;
 
     [Header("Ground Check")]
     [SerializeField] private Transform groundCheck;
@@ -23,15 +28,20 @@ public class playerMovement : MonoBehaviour
 
     private Rigidbody2D _rb;
     private BoxCollider2D _boxCollider;
+    private SpriteRenderer _spriteRenderer;
+    private Animator _animator;
 
     private float _moveInput;
     private bool _jumpRequested;
+    private bool _jumpCutRequested;
     private bool _controlsEnabled = true;
 
     private void Awake()
     {
         _rb = GetComponent<Rigidbody2D>();
         _boxCollider = GetComponent<BoxCollider2D>();
+        _spriteRenderer = GetComponent<SpriteRenderer>();
+        _animator = GetComponent<Animator>();
 
         _rb.freezeRotation = true;
 
@@ -52,7 +62,8 @@ public class playerMovement : MonoBehaviour
 
         if (jumpAction != null)
         {
-            jumpAction.performed += OnJumpPerformed;
+            jumpAction.started += OnJumpStarted;
+            jumpAction.canceled += OnJumpCanceled;
             jumpAction.Enable();
         }
     }
@@ -61,7 +72,8 @@ public class playerMovement : MonoBehaviour
     {
         if (jumpAction != null)
         {
-            jumpAction.performed -= OnJumpPerformed;
+            jumpAction.started -= OnJumpStarted;
+            jumpAction.canceled -= OnJumpCanceled;
             jumpAction.Disable();
         }
 
@@ -76,10 +88,13 @@ public class playerMovement : MonoBehaviour
         if (!_controlsEnabled)
         {
             _moveInput = 0f;
+            UpdateAnimator(IsGrounded());
             return;
         }
 
         _moveInput = moveAction != null ? moveAction.ReadValue<float>() : 0f;
+        UpdateFacingDirection();
+        UpdateAnimator(IsGrounded());
     }
 
     private void FixedUpdate()
@@ -88,25 +103,39 @@ public class playerMovement : MonoBehaviour
         {
             _rb.linearVelocity = new Vector2(0f, _rb.linearVelocity.y);
             _jumpRequested = false;
+            _jumpCutRequested = false;
             return;
         }
 
         Vector2 velocity = _rb.linearVelocity;
         bool grounded = IsGrounded();
 
-        // Disable horizontal steering while airborne; keep takeoff momentum.
-        if (grounded)
-        {
-            velocity.x = _moveInput * moveSpeed;
+        // Allow horizontal movement both on ground and while airborne.
+        velocity.x = _moveInput * moveSpeed;
 
-            if (_jumpRequested)
+        // Long jump starts with full jumpForce; short jump cuts velocity on early release.
+        if (_jumpRequested)
+        {
+            if (grounded)
             {
                 velocity.y = jumpForce;
             }
+
+            _jumpRequested = false;
         }
 
-        _jumpRequested = false;
+        if (_jumpCutRequested)
+        {
+            if (velocity.y > 0f)
+            {
+                velocity.y *= jumpCutMultiplier;
+            }
+
+            _jumpCutRequested = false;
+        }
+
         _rb.linearVelocity = velocity;
+        UpdateAnimator(grounded);
     }
 
     /// <summary>
@@ -144,6 +173,7 @@ public class playerMovement : MonoBehaviour
         {
             _moveInput = 0f;
             _jumpRequested = false;
+            _jumpCutRequested = false;
         }
     }
 
@@ -153,17 +183,62 @@ public class playerMovement : MonoBehaviour
     public void ResetMovementState()
     {
         _jumpRequested = false;
+        _jumpCutRequested = false;
         if (_rb != null)
         {
             _rb.linearVelocity = Vector2.zero;
         }
     }
 
-    private void OnJumpPerformed(InputAction.CallbackContext context)
+    private void UpdateFacingDirection()
+    {
+        if (_spriteRenderer == null)
+        {
+            return;
+        }
+
+        if (_moveInput > 0.01f)
+        {
+            _spriteRenderer.flipX = false;
+        }
+        else if (_moveInput < -0.01f)
+        {
+            _spriteRenderer.flipX = true;
+        }
+    }
+
+    private void UpdateAnimator(bool grounded)
+    {
+        if (_animator == null)
+        {
+            return;
+        }
+
+        float horizontalSpeed = Mathf.Abs(_moveInput) > 0.01f
+            ? Mathf.Abs(_moveInput * moveSpeed)
+            : (_rb != null ? Mathf.Abs(_rb.linearVelocity.x) : 0f);
+
+        _animator.SetFloat(SpeedHash, horizontalSpeed);
+        _animator.SetBool(IsGroundedHash, grounded);
+        if (_rb != null)
+        {
+            _animator.SetFloat(VerticalVelocityHash, _rb.linearVelocity.y);
+        }
+    }
+
+    private void OnJumpStarted(InputAction.CallbackContext context)
     {
         if (_controlsEnabled)
         {
             _jumpRequested = true;
+        }
+    }
+
+    private void OnJumpCanceled(InputAction.CallbackContext context)
+    {
+        if (_controlsEnabled)
+        {
+            _jumpCutRequested = true;
         }
     }
 
