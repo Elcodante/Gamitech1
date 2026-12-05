@@ -2,8 +2,8 @@
     <ui:Style src="project://database/Assets/UI/LevelHUD.uss" />
     <ui:VisualElement name="hud-root" class="hud-root" picking-mode="Ignore">
         <ui:VisualElement name="hud-bar" class="hud-bar" picking-mode="Ignore">
-            <ui:Label name="level-label" text="Level 1" class="hud-label" picking-mode="Ignore" />
             <ui:Label name="lives-label" text="Nyawa: 2 / 2" class="hud-lives" picking-mode="Ignore" />
+            <ui:Label name="level-label" text="Level 1" class="hud-label" picking-mode="Ignore" />
             <ui:Label name="status-label" text="A/D: Gerak | Space: Loncat | R: Restart" class="hud-status" picking-mode="Ignore" />
         </ui:VisualElement>
     </ui:VisualElement>

@@ -4,7 +4,7 @@ using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 
 /// <summary>
-/// Handles player death on Hazard triggers, corpse spawning (Static or Heavy),
+/// Handles player death on Hazard triggers, corpse spawning at the exact death position,
 /// remaining lives tracking, respawn at SpawnPoint, and R quick-restart.
 /// </summary>
 [RequireComponent(typeof(Rigidbody2D), typeof(Collider2D))]
@@ -124,8 +124,14 @@ public class PlayerDeath : MonoBehaviour
 
         if (prefabToSpawn != null)
         {
-            Vector3 spawnPos = ComputeCorpseSpawnPosition(hazardCollider, hazard, useHeavy, prefabToSpawn);
+            Vector3 spawnPos = ComputeCorpseSpawnPosition(hazardCollider, useHeavy);
             GameObject corpse = Instantiate(prefabToSpawn, spawnPos, Quaternion.identity);
+
+            if (corpse.TryGetComponent<Collider2D>(out var corpseCol))
+            {
+                corpseCol.enabled = true;
+                corpseCol.isTrigger = false;
+            }
 
             if (useHeavy && hazard != null && hazard.InheritMomentum &&
                 corpse.TryGetComponent<Rigidbody2D>(out var corpseRb))
@@ -158,22 +164,16 @@ public class PlayerDeath : MonoBehaviour
         RespawnPlayer();
     }
 
-    private Vector3 ComputeCorpseSpawnPosition(Collider2D hazardCollider, Hazard hazard, bool useHeavy, GameObject prefab)
+    private Vector3 ComputeCorpseSpawnPosition(Collider2D hazardCollider, bool useHeavy)
     {
         if (useHeavy || hazardCollider == null)
         {
             return transform.position;
         }
 
-        float corpseHalfHeight = 0.5f;
-        if (prefab.TryGetComponent<BoxCollider2D>(out var box))
-        {
-            corpseHalfHeight = (box.size.y * prefab.transform.localScale.y) * 0.5f;
-        }
-
-        float offset = hazard != null ? hazard.StaticCorpseTopOffset : 0.08f;
-        float topY = hazardCollider.bounds.max.y + offset;
-        return new Vector3(transform.position.x, topY - corpseHalfHeight, 0f);
+        // Spawn at the exact death position, ensuring it never gets placed below the trap's surface.
+        float safeY = Mathf.Max(transform.position.y, hazardCollider.bounds.max.y + 0.05f);
+        return new Vector3(transform.position.x, safeY, transform.position.z);
     }
 
     private void RespawnPlayer()
@@ -198,4 +198,3 @@ public class PlayerDeath : MonoBehaviour
         RestartLevel();
     }
 }
-

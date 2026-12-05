@@ -2,7 +2,7 @@ using UnityEngine;
 using UnityEngine.UIElements;
 
 /// <summary>
-/// Displays current level name, concept hint, remaining lives, and restart prompt using UI Toolkit.
+/// Displays remaining player lives, level title, and restart prompt in the top-left corner.
 /// </summary>
 [RequireComponent(typeof(UIDocument))]
 public class LevelHUD : MonoBehaviour
@@ -14,6 +14,8 @@ public class LevelHUD : MonoBehaviour
     private Label _levelLabel;
     private Label _livesLabel;
     private Label _statusLabel;
+
+    public VisualElement Root => _uiDocument != null ? _uiDocument.rootVisualElement : null;
 
     private void Awake()
     {
@@ -27,28 +29,25 @@ public class LevelHUD : MonoBehaviour
             playerDeath = FindAnyObjectByType<PlayerDeath>();
         }
 
-        VisualElement root = _uiDocument != null ? _uiDocument.rootVisualElement : null;
-        if (root != null)
-        {
-            _levelLabel = root.Q<Label>("level-label");
-            _livesLabel = root.Q<Label>("lives-label");
-            _statusLabel = root.Q<Label>("status-label");
-
-            if (_levelLabel != null)
-            {
-                _levelLabel.text = levelTitle;
-            }
-
-            if (_statusLabel != null)
-            {
-                _statusLabel.text = "A/D: Gerak | Space: Loncat | R: Restart";
-            }
-        }
+        CacheElements();
 
         if (playerDeath != null)
         {
             playerDeath.LivesChanged += UpdateLives;
             playerDeath.OutOfLives += OnOutOfLives;
+            UpdateLives(playerDeath.RemainingLives, playerDeath.MaxLives);
+        }
+    }
+
+    private void Start()
+    {
+        if (playerDeath == null)
+        {
+            playerDeath = FindAnyObjectByType<PlayerDeath>();
+        }
+
+        if (playerDeath != null)
+        {
             UpdateLives(playerDeath.RemainingLives, playerDeath.MaxLives);
         }
     }
@@ -59,6 +58,29 @@ public class LevelHUD : MonoBehaviour
         {
             playerDeath.LivesChanged -= UpdateLives;
             playerDeath.OutOfLives -= OnOutOfLives;
+        }
+    }
+
+    private void CacheElements()
+    {
+        VisualElement root = _uiDocument != null ? _uiDocument.rootVisualElement : null;
+        if (root == null)
+        {
+            return;
+        }
+
+        _levelLabel = root.Q<Label>("level-label");
+        _livesLabel = root.Q<Label>("lives-label");
+        _statusLabel = root.Q<Label>("status-label");
+
+        if (_levelLabel != null)
+        {
+            _levelLabel.text = levelTitle;
+        }
+
+        if (_statusLabel != null)
+        {
+            _statusLabel.text = "A/D: Gerak | Space: Loncat | R: Restart";
         }
     }
 
@@ -78,4 +100,3 @@ public class LevelHUD : MonoBehaviour
         }
     }
 }
-
