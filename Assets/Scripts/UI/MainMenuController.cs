@@ -1,112 +1,89 @@
 using UnityEngine;
 using UnityEngine.SceneManagement;
-using UnityEngine.UIElements;
 
 namespace Gamitech.UI
 {
     /// <summary>
-    /// Controls the Main Menu UI interactions, scene transition to SampleScene,
+    /// Controls the uGUI Main Menu Canvas interactions, scene transition to SampleScene,
     /// and the Settings and Credit modal panels.
     /// </summary>
-    [RequireComponent(typeof(UIDocument))]
     public class MainMenuController : MonoBehaviour
     {
+        [Header("Scene Transition")]
         [SerializeField] private string gameplaySceneName = "SampleScene";
 
-        private UIDocument _uiDocument;
-        private Button _playButton;
-        private Button _settingButton;
-        private Button _creditButton;
-        private Button _settingsExitButton;
-        private Button _creditExitButton;
-        private VisualElement _settingsOverlay;
-        private VisualElement _creditOverlay;
+        [Header("Main Menu Buttons")]
+        [SerializeField] private UnityEngine.UI.Button playButton;
+        [SerializeField] private UnityEngine.UI.Button settingButton;
+        [SerializeField] private UnityEngine.UI.Button creditButton;
 
-        /// <summary>
-        /// Exposes the root VisualElement for runtime inspection and testing.
-        /// </summary>
-        public VisualElement Root => _uiDocument != null ? _uiDocument.rootVisualElement : null;
+        [Header("Settings Panel")]
+        [SerializeField] private GameObject settingsPanel;
+        [SerializeField] private UnityEngine.UI.Button settingsExitButton;
+
+        [Header("Credit Panel")]
+        [SerializeField] private GameObject creditPanel;
+        [SerializeField] private UnityEngine.UI.Button creditExitButton;
 
         private void Awake()
         {
-            _uiDocument = GetComponent<UIDocument>();
-        }
-
-        private void OnEnable()
-        {
-            if (_uiDocument == null)
-            {
-                _uiDocument = GetComponent<UIDocument>();
-            }
-
-            var root = _uiDocument != null ? _uiDocument.rootVisualElement : null;
-            if (root == null)
-            {
-                return;
-            }
-
-            _playButton = root.Q<Button>("play-button");
-            _settingButton = root.Q<Button>("setting-button");
-            _creditButton = root.Q<Button>("credit-button");
-            _settingsExitButton = root.Q<Button>("settings-exit-button");
-            _creditExitButton = root.Q<Button>("credit-exit-button");
-            _settingsOverlay = root.Q<VisualElement>("settings-overlay");
-            _creditOverlay = root.Q<VisualElement>("credit-overlay");
-
-            if (_playButton != null)
-            {
-                _playButton.clicked += PlayGame;
-            }
-
-            if (_settingButton != null)
-            {
-                _settingButton.clicked += ShowSettings;
-            }
-
-            if (_creditButton != null)
-            {
-                _creditButton.clicked += ShowCredit;
-            }
-
-            if (_settingsExitButton != null)
-            {
-                _settingsExitButton.clicked += HideSettings;
-            }
-
-            if (_creditExitButton != null)
-            {
-                _creditExitButton.clicked += HideCredit;
-            }
-
             HideSettings();
             HideCredit();
         }
 
+        private void OnEnable()
+        {
+            if (playButton != null)
+            {
+                playButton.onClick.AddListener(PlayGame);
+            }
+
+            if (settingButton != null)
+            {
+                settingButton.onClick.AddListener(ShowSettings);
+            }
+
+            if (creditButton != null)
+            {
+                creditButton.onClick.AddListener(ShowCredit);
+            }
+
+            if (settingsExitButton != null)
+            {
+                settingsExitButton.onClick.AddListener(HideSettings);
+            }
+
+            if (creditExitButton != null)
+            {
+                creditExitButton.onClick.AddListener(HideCredit);
+            }
+        }
+
         private void OnDisable()
         {
-            if (_playButton != null)
+            if (playButton != null)
             {
-                _playButton.clicked -= PlayGame;
+                playButton.onClick.RemoveListener(PlayGame);
             }
 
-            if (_settingButton != null)
+            if (settingButton != null)
             {
-                _settingButton.clicked -= ShowSettings;
+                settingButton.onClick.RemoveListener(ShowSettings);
             }
 
-            if (_creditButton != null)
+            if (creditButton != null)
             {
-                _creditButton.clicked -= ShowCredit;
+                creditButton.onClick.RemoveListener(ShowCredit);
             }
 
-            if (_settingsExitButton != null)
+            if (settingsExitButton != null)
             {
-                _settingsExitButton.clicked -= HideSettings;
+                settingsExitButton.onClick.RemoveListener(HideSettings);
             }
 
-            if (_creditExitButton != null)
+            if (creditExitButton != null)
             {
-                _creditExitButton.clicked -= HideCredit;
+                creditExitButton.onClick.RemoveListener(HideCredit);
             }
         }
 
@@ -122,48 +99,48 @@ namespace Gamitech.UI
         }
 
         /// <summary>
-        /// Displays the Settings panel overlay.
+        /// Displays the Settings panel.
         /// </summary>
         public void ShowSettings()
         {
             HideCredit();
-            if (_settingsOverlay != null)
+            if (settingsPanel != null)
             {
-                _settingsOverlay.style.display = DisplayStyle.Flex;
+                settingsPanel.SetActive(true);
             }
         }
 
         /// <summary>
-        /// Hides the Settings panel overlay.
+        /// Hides the Settings panel.
         /// </summary>
         public void HideSettings()
         {
-            if (_settingsOverlay != null)
+            if (settingsPanel != null)
             {
-                _settingsOverlay.style.display = DisplayStyle.None;
+                settingsPanel.SetActive(false);
             }
         }
 
         /// <summary>
-        /// Displays the Credit panel overlay.
+        /// Displays the Credit panel.
         /// </summary>
         public void ShowCredit()
         {
             HideSettings();
-            if (_creditOverlay != null)
+            if (creditPanel != null)
             {
-                _creditOverlay.style.display = DisplayStyle.Flex;
+                creditPanel.SetActive(true);
             }
         }
 
         /// <summary>
-        /// Hides the Credit panel overlay.
+        /// Hides the Credit panel.
         /// </summary>
         public void HideCredit()
         {
-            if (_creditOverlay != null)
+            if (creditPanel != null)
             {
-                _creditOverlay.style.display = DisplayStyle.None;
+                creditPanel.SetActive(false);
             }
         }
     }
