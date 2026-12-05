@@ -1,3 +1,4 @@
+using System.Collections;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -28,6 +29,7 @@ namespace Gamitech.UI
 
         private string _nextSceneName;
         private Transform _animatingCard;
+        private Coroutine _slowMoCoroutine;
         private float _popTimer;
         private const float PopDuration = 0.20f;
 
@@ -81,6 +83,16 @@ namespace Gamitech.UI
 
         private void OnDisable()
         {
+            if (_slowMoCoroutine != null)
+            {
+                StopCoroutine(_slowMoCoroutine);
+                _slowMoCoroutine = null;
+                if (!PauseMenuUI.IsGamePaused)
+                {
+                    Time.timeScale = 1f;
+                }
+            }
+
             if (playerDeath != null)
             {
                 playerDeath.OutOfLives -= ShowLose;
@@ -142,6 +154,22 @@ namespace Gamitech.UI
             }
 
             FreezePlayer();
+            if (gameObject.activeInHierarchy)
+            {
+                if (_slowMoCoroutine != null) StopCoroutine(_slowMoCoroutine);
+                _slowMoCoroutine = StartCoroutine(VictorySlowMoRoutine());
+            }
+        }
+
+        private IEnumerator VictorySlowMoRoutine()
+        {
+            Time.timeScale = 0.35f;
+            yield return new WaitForSecondsRealtime(0.20f);
+            if (!PauseMenuUI.IsGamePaused)
+            {
+                Time.timeScale = 1f;
+            }
+            _slowMoCoroutine = null;
         }
 
         /// <summary>
@@ -195,7 +223,7 @@ namespace Gamitech.UI
             string targetScene = !string.IsNullOrEmpty(_nextSceneName) ? _nextSceneName : mainMenuSceneName;
             if (!string.IsNullOrEmpty(targetScene))
             {
-                SceneManager.LoadScene(targetScene);
+                SceneTransition.LoadScene(targetScene);
             }
         }
 
@@ -204,14 +232,14 @@ namespace Gamitech.UI
             Time.timeScale = 1f;
             if (!string.IsNullOrEmpty(mainMenuSceneName))
             {
-                SceneManager.LoadScene(mainMenuSceneName);
+                SceneTransition.LoadScene(mainMenuSceneName);
             }
         }
 
         private void OnRestartClicked()
         {
             Time.timeScale = 1f;
-            SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+            SceneTransition.LoadScene(SceneManager.GetActiveScene().buildIndex);
         }
 
         private void FreezePlayer()

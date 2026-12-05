@@ -62,8 +62,9 @@ namespace Gamitech.Audio
             new SoundEntry { id = "win", volume = 1f, loop = false }
         };
 
-        [Header("Transition")]
+        [Header("Transition & Pitch")]
         [SerializeField] private float defaultFadeDuration = 0.75f;
+        [SerializeField, Range(0f, 0.25f)] private float sfxPitchVariation = 0.07f;
 
         private AudioSource _bgmSourceA;
         private AudioSource _bgmSourceB;
@@ -167,6 +168,7 @@ namespace Gamitech.Audio
                     if (sfxClips[i].clip != null && _sfxSource != null)
                     {
                         float scale = MainVolume * SfxVolume * Mathf.Clamp01(sfxClips[i].volume > 0f ? sfxClips[i].volume : 1f);
+                        _sfxSource.pitch = 1f + UnityEngine.Random.Range(-sfxPitchVariation, sfxPitchVariation);
                         _sfxSource.PlayOneShot(sfxClips[i].clip, scale);
                     }
 

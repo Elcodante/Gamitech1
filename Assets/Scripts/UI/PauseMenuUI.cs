@@ -195,7 +195,7 @@ namespace Gamitech.UI
 
             if (!string.IsNullOrEmpty(mainMenuSceneName))
             {
-                SceneManager.LoadScene(mainMenuSceneName);
+                SceneTransition.LoadScene(mainMenuSceneName);
             }
         }
 

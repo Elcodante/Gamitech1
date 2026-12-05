@@ -96,7 +96,7 @@ namespace Gamitech.UI
             AudioManager.Instance.PlaySFX("click");
             if (!string.IsNullOrEmpty(gameplaySceneName))
             {
-                SceneManager.LoadScene(gameplaySceneName);
+                SceneTransition.LoadScene(gameplaySceneName);
             }
         }
 

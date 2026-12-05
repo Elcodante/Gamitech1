@@ -1,3 +1,4 @@
+using Gamitech.Audio;
 using Gamitech.Juice;
 using UnityEngine;
 
@@ -13,6 +14,7 @@ public class ToggleableBarrier : MonoBehaviour
     private Collider2D[] _colliders;
     private Renderer[] _renderers;
     private LineRenderer _connectorLine;
+    private SpriteSequenceAnimator _sequenceAnimator;
     private bool _isOpen;
     private bool _initialized;
 
@@ -22,6 +24,7 @@ public class ToggleableBarrier : MonoBehaviour
     {
         _colliders = GetComponentsInChildren<Collider2D>(true);
         _renderers = GetComponentsInChildren<Renderer>(true);
+        _sequenceAnimator = GetComponent<SpriteSequenceAnimator>();
         SetupConnectorLine();
     }
 
@@ -111,7 +114,11 @@ public class ToggleableBarrier : MonoBehaviour
             }
         }
 
-        if (hideWhenOpen && _renderers != null)
+        if (_sequenceAnimator != null)
+        {
+            _sequenceAnimator.SetActivated(open, !_initialized);
+        }
+        else if (hideWhenOpen && _renderers != null)
         {
             foreach (Renderer r in _renderers)
             {
@@ -129,10 +136,14 @@ public class ToggleableBarrier : MonoBehaviour
             _connectorLine.endColor = c;
         }
 
-        if (_initialized && changed && open)
+        if (_initialized && changed)
         {
-            JuiceVFX.SpawnBurst(transform.position, new Color(0.95f, 0.55f, 0.2f, 1f), 12, 3.8f, 0.14f, 0.35f, 0.5f);
-            CameraShake.Trigger(0.08f, 0.06f);
+            AudioManager.Instance.PlaySFX("gate");
+            if (open)
+            {
+                JuiceVFX.SpawnBurst(transform.position, new Color(0.95f, 0.55f, 0.2f, 1f), 12, 3.8f, 0.14f, 0.35f, 0.5f);
+                CameraShake.Trigger(0.08f, 0.06f);
+            }
         }
     }
 

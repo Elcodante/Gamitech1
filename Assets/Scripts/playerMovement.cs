@@ -29,8 +29,9 @@ public class playerMovement : MonoBehaviour
     [SerializeField] private Vector2 landSquashScale = new Vector2(1.18f, 0.85f);
     [SerializeField] private float squashRecoverSpeed = 14f;
 
-    [Header("Dust VFX")]
+    [Header("Dust & Afterimage VFX")]
     [SerializeField] private float runDustInterval = 0.18f;
+    [SerializeField] private float afterimageInterval = 0.06f;
 
     [Header("Ground Check")]
     [SerializeField] private Transform groundCheck;
@@ -51,6 +52,7 @@ public class playerMovement : MonoBehaviour
     private float _coyoteTimer;
     private float _jumpBufferTimer;
     private float _runDustTimer;
+    private float _afterimageTimer;
     private bool _jumpCutRequested;
     private bool _wasGrounded;
     private bool _controlsEnabled = true;
@@ -127,6 +129,7 @@ public class playerMovement : MonoBehaviour
         }
 
         UpdateRunDust(grounded);
+        UpdateJumpAfterimage(grounded);
         UpdateFacingDirection();
         UpdateAnimator(grounded);
     }
@@ -144,11 +147,12 @@ public class playerMovement : MonoBehaviour
         Vector2 velocity = _rb.linearVelocity;
         bool grounded = IsGrounded();
 
-        // Landing feedback (squash + dust) when transitioning from air to ground.
+        // Landing feedback (squash + dust + land SFX) when transitioning from air to ground.
         if (!_wasGrounded && grounded && velocity.y <= 0.1f)
         {
             ApplySquashStretch(landSquashScale);
             JuiceVFX.SpawnDust(GetFeetPosition(), 5, 1.5f, 0.12f);
+            AudioManager.Instance.PlaySFX("land");
         }
 
         if (grounded)
@@ -271,6 +275,29 @@ public class playerMovement : MonoBehaviour
         else
         {
             _runDustTimer = 0f;
+        }
+    }
+
+    private void UpdateJumpAfterimage(bool grounded)
+    {
+        if (!grounded && _spriteRenderer != null && _rb != null && Mathf.Abs(_rb.linearVelocity.y) > 2.5f)
+        {
+            _afterimageTimer -= Time.deltaTime;
+            if (_afterimageTimer <= 0f)
+            {
+                _afterimageTimer = afterimageInterval;
+                JuiceVFX.SpawnAfterimage(
+                    _spriteRenderer.sprite,
+                    transform.position,
+                    transform.localScale,
+                    _spriteRenderer.flipX,
+                    new Color(0.55f, 0.85f, 1.0f, 0.42f),
+                    0.18f);
+            }
+        }
+        else
+        {
+            _afterimageTimer = 0f;
         }
     }
 

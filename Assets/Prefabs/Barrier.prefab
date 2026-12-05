@@ -12,6 +12,7 @@ GameObject:
   - component: {fileID: 5950182149426908228}
   - component: {fileID: 1554942000445983822}
   - component: {fileID: 8065002638810923588}
+  - component: {fileID: 8396635635633596860}
   m_Layer: 8
   m_Name: Barrier
   m_TagString: Untagged
@@ -29,7 +30,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 0.6, y: 3, z: 1}
+  m_LocalScale: {x: 1, y: 0.85, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 0}
@@ -68,17 +69,17 @@ BoxCollider2D:
   m_UsedByEffector: 0
   m_CompositeOperation: 0
   m_CompositeOrder: 0
-  m_Offset: {x: 0, y: 0}
+  m_Offset: {x: 0, y: 1.8}
   m_SpriteTilingProperty:
     border: {x: 0, y: 0, z: 0, w: 0}
-    pivot: {x: 0.5, y: 0.5}
-    oldSize: {x: 1, y: 1}
+    pivot: {x: 0.5, y: 0}
+    oldSize: {x: 0.75, y: 3.5625}
     newSize: {x: 1, y: 1}
     adaptiveTilingThreshold: 0.5
     drawMode: 0
     adaptiveTiling: 0
   m_AutoTiling: 0
-  m_Size: {x: 0.99999994, y: 1}
+  m_Size: {x: 0.75, y: 3.6}
   m_EdgeRadius: 0
 --- !u!114 &1554942000445983822
 MonoBehaviour:
@@ -143,8 +144,8 @@ SpriteRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 4
   m_MaskInteraction: 0
-  m_Sprite: {fileID: 7482667652216324306, guid: 560c6f9e94fd3cd488424f980b5b97b5, type: 3}
-  m_Color: {r: 0.95, g: 0.45, b: 0.15, a: 1}
+  m_Sprite: {fileID: 8289654625921011102, guid: b0a6e576b5e98c84884e7ea203367ae1, type: 3}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
   m_DrawMode: 0
@@ -154,3 +155,28 @@ SpriteRenderer:
   m_WasSpriteAssigned: 1
   m_SpriteSortPoint: 0
   m_BlendShapeWeights: []
+--- !u!114 &8396635635633596860
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2276265717603381050}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: db4892074e30de2499987cbbd4f24dd7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Gamitech.Juice.SpriteSequenceAnimator
+  frames:
+  - {fileID: 8289654625921011102, guid: b0a6e576b5e98c84884e7ea203367ae1, type: 3}
+  - {fileID: -5076271677749977344, guid: b0a6e576b5e98c84884e7ea203367ae1, type: 3}
+  - {fileID: -4546350131644937373, guid: b0a6e576b5e98c84884e7ea203367ae1, type: 3}
+  - {fileID: 9088183146996400574, guid: b0a6e576b5e98c84884e7ea203367ae1, type: 3}
+  - {fileID: -5912232706219757219, guid: b0a6e576b5e98c84884e7ea203367ae1, type: 3}
+  - {fileID: 3638219913860818342, guid: b0a6e576b5e98c84884e7ea203367ae1, type: 3}
+  - {fileID: 6026328925241467746, guid: b0a6e576b5e98c84884e7ea203367ae1, type: 3}
+  - {fileID: 3099040555269169606, guid: b0a6e576b5e98c84884e7ea203367ae1, type: 3}
+  - {fileID: 916591486214526634, guid: b0a6e576b5e98c84884e7ea203367ae1, type: 3}
+  - {fileID: -6654057382851362090, guid: b0a6e576b5e98c84884e7ea203367ae1, type: 3}
+  - {fileID: -342804592, guid: b0a6e576b5e98c84884e7ea203367ae1, type: 3}
+  frameRate: 18

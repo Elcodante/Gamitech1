@@ -176,7 +176,7 @@ public class PlayerDeath : MonoBehaviour
     public void RestartLevel()
     {
         Time.timeScale = 1f;
-        SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+        Gamitech.UI.SceneTransition.LoadScene(SceneManager.GetActiveScene().buildIndex);
     }
 
     private void BeginDeathSequence(Collider2D hazardCollider, Hazard hazard, bool isSelfSacrifice)
@@ -279,6 +279,8 @@ public class PlayerDeath : MonoBehaviour
         }
 
         JuiceVFX.SpawnDust(transform.position, 6, 2.0f, 0.14f);
+        JuiceVFX.SpawnBurst(transform.position, new Color(0.45f, 0.90f, 1.0f, 0.75f), 8, 2.2f, 0.12f, 0.35f, -0.3f);
+        AudioManager.Instance.PlaySFX("respawn");
 
         if (_animator != null)
         {

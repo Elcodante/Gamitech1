@@ -74,4 +74,16 @@ MonoBehaviour:
     clip: {fileID: 8300000, guid: 85473e0527541594096b0925d22ba9d3, type: 3}
     volume: 0.9
     loop: 0
+  - id: land
+    clip: {fileID: 8300000, guid: fe6e4793db89d6f4faadd1fa4593913d, type: 3}
+    volume: 0.7
+    loop: 0
+  - id: gate
+    clip: {fileID: 8300000, guid: 810e87c8e0426594db77586742da47b0, type: 3}
+    volume: 0.8
+    loop: 0
+  - id: respawn
+    clip: {fileID: 8300000, guid: 911457291c553fa4b86ffe322f51d28b, type: 3}
+    volume: 0.85
+    loop: 0
   defaultFadeDuration: 0.75

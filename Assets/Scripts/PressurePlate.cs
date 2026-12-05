@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Gamitech.Audio;
+using Gamitech.Juice;
 using UnityEngine;
 using UnityEngine.Rendering.Universal;
 
@@ -22,10 +23,12 @@ public class PressurePlate : MonoBehaviour
     private Renderer _renderer;
     private Light2D _light2D;
     private LineRenderer _connectorLine;
+    private SpriteSequenceAnimator _sequenceAnimator;
     private MaterialPropertyBlock _propBlock;
     private Vector3 _baseLocalPosition;
     private bool _hasBasePos;
     private bool _isPressed;
+    private bool _initialized;
 
     public bool IsPressed => _isPressed;
     public event Action<bool> StateChanged;
@@ -35,12 +38,14 @@ public class PressurePlate : MonoBehaviour
         _spriteRenderer = GetComponent<SpriteRenderer>();
         _renderer = GetComponent<Renderer>();
         _light2D = GetComponentInChildren<Light2D>(true);
+        _sequenceAnimator = GetComponent<SpriteSequenceAnimator>();
         _propBlock = new MaterialPropertyBlock();
         _baseLocalPosition = transform.localPosition;
         _hasBasePos = true;
 
         SetupConnectorLine();
-        UpdateVisuals();
+        UpdateVisuals(true);
+        _initialized = true;
     }
 
     private void OnTriggerEnter2D(Collider2D other)
@@ -64,7 +69,7 @@ public class PressurePlate : MonoBehaviour
 
     private void Update()
     {
-        if (_hasBasePos)
+        if (_hasBasePos && _sequenceAnimator == null)
         {
             Vector3 targetPos = _baseLocalPosition + (_isPressed ? new Vector3(0f, -pressDepth, 0f) : Vector3.zero);
             if (transform.localPosition != targetPos)
@@ -99,7 +104,7 @@ public class PressurePlate : MonoBehaviour
         }
 
         _isPressed = pressedNow;
-        UpdateVisuals();
+        UpdateVisuals(!_initialized);
 
         if (_isPressed)
         {
@@ -147,19 +152,31 @@ public class PressurePlate : MonoBehaviour
         }
     }
 
-    private void UpdateVisuals()
+    private void UpdateVisuals(bool immediate = false)
     {
-        Color targetColor = _isPressed ? activeColor : inactiveColor;
-        if (_spriteRenderer != null)
+        if (_sequenceAnimator != null)
         {
-            _spriteRenderer.color = targetColor;
+            _sequenceAnimator.SetActivated(_isPressed, immediate);
+            if (_spriteRenderer != null)
+            {
+                _spriteRenderer.color = Color.white;
+            }
         }
-        else if (_renderer != null)
+
+        Color targetColor = _isPressed ? activeColor : inactiveColor;
+        if (_sequenceAnimator == null)
         {
-            _renderer.GetPropertyBlock(_propBlock);
-            _propBlock.SetColor("_Color", targetColor);
-            _propBlock.SetColor("_BaseColor", targetColor);
-            _renderer.SetPropertyBlock(_propBlock);
+            if (_spriteRenderer != null)
+            {
+                _spriteRenderer.color = targetColor;
+            }
+            else if (_renderer != null)
+            {
+                _renderer.GetPropertyBlock(_propBlock);
+                _propBlock.SetColor("_Color", targetColor);
+                _propBlock.SetColor("_BaseColor", targetColor);
+                _renderer.SetPropertyBlock(_propBlock);
+            }
         }
 
         if (_light2D != null)

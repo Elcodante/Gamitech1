@@ -5,15 +5,18 @@ using UnityEngine.SceneManagement;
 namespace Gamitech.Juice
 {
     /// <summary>
-    /// Object-pooled 2D square particle VFX manager to eliminate runtime Instantiate/Destroy spikes.
+    /// Object-pooled 2D square particle VFX, jump afterimage ghost pool, and ambient dust manager.
     /// </summary>
     public static class JuiceVFX
     {
         private const int PrewarmCount = 10;
         private const int MaxPoolSize = 24;
+        private const int MaxAfterimagePool = 16;
 
         private static readonly Queue<PooledVFX> Pool = new Queue<PooledVFX>();
+        private static readonly Queue<PooledAfterimage> AfterimagePool = new Queue<PooledAfterimage>();
         private static Transform _poolRoot;
+        private static GameObject _ambientDustGo;
         private static Material _squareMaterial;
         private static Texture2D _fallbackWhiteTex;
         private static bool _hookedSceneUnload;
@@ -59,7 +62,9 @@ namespace Gamitech.Juice
         private static void ResetStaticState()
         {
             Pool.Clear();
+            AfterimagePool.Clear();
             _poolRoot = null;
+            _ambientDustGo = null;
             _hookedSceneUnload = false;
         }
 
@@ -85,6 +90,88 @@ namespace Gamitech.Juice
         {
             Color dustColor = new Color(0.82f, 0.87f, 0.94f, 0.7f);
             PlayPooledEffect("VFX_Dust", position, dustColor, count, speed, startSize, 0.28f, -0.15f, 140f);
+        }
+
+        /// <summary>
+        /// Spawns a fading sprite afterimage ghost from the afterimage pool.
+        /// </summary>
+        public static void SpawnAfterimage(Sprite sprite, Vector3 position, Vector3 scale, bool flipX, Color tint, float duration = 0.18f)
+        {
+            if (sprite == null)
+            {
+                return;
+            }
+
+            EnsurePoolInitialized();
+
+            PooledAfterimage item = null;
+            while (AfterimagePool.Count > 0)
+            {
+                PooledAfterimage candidate = AfterimagePool.Dequeue();
+                if (candidate != null)
+                {
+                    item = candidate;
+                    break;
+                }
+            }
+
+            if (item == null)
+            {
+                GameObject go = new GameObject("VFX_Afterimage");
+                if (_poolRoot != null)
+                {
+                    go.transform.SetParent(_poolRoot, false);
+                }
+
+                SpriteRenderer sr = go.AddComponent<SpriteRenderer>();
+                sr.sortingOrder = 8;
+                item = go.AddComponent<PooledAfterimage>();
+                item.Initialize(sr);
+            }
+
+            item.Play(sprite, position, scale, flipX, tint, duration);
+        }
+
+        /// <summary>
+        /// Ensures a gentle floating ambient dust particle system is active in the current scene.
+        /// </summary>
+        public static void EnsureAmbientDust()
+        {
+            if (_ambientDustGo != null)
+            {
+                return;
+            }
+
+            _ambientDustGo = new GameObject("AmbientDust");
+            _ambientDustGo.transform.position = Vector3.zero;
+
+            ParticleSystem ps = _ambientDustGo.AddComponent<ParticleSystem>();
+            ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+
+            ParticleSystem.MainModule main = ps.main;
+            main.loop = true;
+            main.playOnAwake = false;
+            main.duration = 4f;
+            main.startLifetime = new ParticleSystem.MinMaxCurve(3.5f, 6.0f);
+            main.startSpeed = new ParticleSystem.MinMaxCurve(0.15f, 0.45f);
+            main.startSize = new ParticleSystem.MinMaxCurve(0.05f, 0.10f);
+            main.startColor = new Color(0.85f, 0.90f, 1.0f, 0.22f);
+            main.gravityModifier = -0.02f;
+            main.simulationSpace = ParticleSystemSimulationSpace.World;
+
+            ParticleSystem.EmissionModule emission = ps.emission;
+            emission.rateOverTime = 8f;
+
+            ParticleSystem.ShapeModule shape = ps.shape;
+            shape.enabled = true;
+            shape.shapeType = ParticleSystemShapeType.Box;
+            shape.scale = new Vector3(18f, 10f, 0.1f);
+
+            ParticleSystemRenderer renderer = _ambientDustGo.GetComponent<ParticleSystemRenderer>();
+            renderer.sharedMaterial = SharedSquareMaterial;
+            renderer.sortingOrder = 1;
+
+            ps.Play();
         }
 
         private static void PlayPooledEffect(
@@ -141,7 +228,9 @@ namespace Gamitech.Juice
                 SceneManager.sceneUnloaded += _ =>
                 {
                     Pool.Clear();
+                    AfterimagePool.Clear();
                     _poolRoot = null;
+                    _ambientDustGo = null;
                 };
             }
 
@@ -184,7 +273,6 @@ namespace Gamitech.Juice
             }
 
             ParticleSystem ps = go.AddComponent<ParticleSystem>();
-            // Immediately stop & clear because AddComponent enables playOnAwake by default.
             ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
 
             ParticleSystem.MainModule main = ps.main;
@@ -223,6 +311,23 @@ namespace Gamitech.Juice
             item.gameObject.SetActive(false);
             Pool.Enqueue(item);
         }
+
+        internal static void ReturnAfterimage(PooledAfterimage item)
+        {
+            if (item == null)
+            {
+                return;
+            }
+
+            if (_poolRoot == null || AfterimagePool.Count >= MaxAfterimagePool)
+            {
+                Object.Destroy(item.gameObject);
+                return;
+            }
+
+            item.gameObject.SetActive(false);
+            AfterimagePool.Enqueue(item);
+        }
     }
 
     /// <summary>
@@ -240,6 +345,54 @@ namespace Gamitech.Juice
         private void OnParticleSystemStopped()
         {
             JuiceVFX.ReturnToPool(this);
+        }
+    }
+
+    /// <summary>
+    /// Helper component that fades out a sprite afterimage and returns it to the pool.
+    /// </summary>
+    public class PooledAfterimage : MonoBehaviour
+    {
+        private SpriteRenderer _sr;
+        private Color _startColor;
+        private float _timer;
+        private float _duration;
+
+        public void Initialize(SpriteRenderer sr)
+        {
+            _sr = sr;
+        }
+
+        public void Play(Sprite sprite, Vector3 pos, Vector3 scale, bool flipX, Color tint, float duration)
+        {
+            transform.position = pos;
+            transform.localScale = scale;
+            _sr.sprite = sprite;
+            _sr.flipX = flipX;
+            _startColor = tint;
+            _sr.color = tint;
+            _duration = Mathf.Max(0.05f, duration);
+            _timer = _duration;
+            gameObject.SetActive(true);
+        }
+
+        private void Update()
+        {
+            if (_timer <= 0f)
+            {
+                return;
+            }
+
+            _timer -= Time.deltaTime;
+            if (_timer <= 0f)
+            {
+                JuiceVFX.ReturnAfterimage(this);
+                return;
+            }
+
+            Color c = _startColor;
+            c.a = _startColor.a * (_timer / _duration);
+            _sr.color = c;
         }
     }
 }
