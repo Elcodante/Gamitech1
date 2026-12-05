@@ -1,10 +1,11 @@
+using System.Collections;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
 namespace Gamitech.UI
 {
     /// <summary>
-    /// Controls the uGUI Win and Lose panels on a gameplay Canvas.
+    /// Controls the uGUI Win and Lose panels on a gameplay Canvas with pop-in scale animation.
     /// Win displays Next and Main Menu buttons; Lose displays Restart button.
     /// </summary>
     public class GameResultUI : MonoBehaviour
@@ -27,6 +28,10 @@ namespace Gamitech.UI
         [SerializeField] private ExitDoor exitDoor;
 
         private string _nextSceneName;
+        private Transform _animatingCard;
+        private Coroutine _slowMoCoroutine;
+        private float _popTimer;
+        private const float PopDuration = 0.20f;
 
         private void Awake()
         {
@@ -78,6 +83,16 @@ namespace Gamitech.UI
 
         private void OnDisable()
         {
+            if (_slowMoCoroutine != null)
+            {
+                StopCoroutine(_slowMoCoroutine);
+                _slowMoCoroutine = null;
+                if (!PauseMenuUI.IsGamePaused)
+                {
+                    Time.timeScale = 1f;
+                }
+            }
+
             if (playerDeath != null)
             {
                 playerDeath.OutOfLives -= ShowLose;
@@ -104,6 +119,19 @@ namespace Gamitech.UI
             }
         }
 
+        private void Update()
+        {
+            if (_popTimer <= 0f || _animatingCard == null)
+            {
+                return;
+            }
+
+            _popTimer = Mathf.Max(0f, _popTimer - Time.unscaledDeltaTime);
+            float t = 1f - (_popTimer / PopDuration);
+            float s = Mathf.Lerp(0.82f, 1.0f, t);
+            _animatingCard.localScale = new Vector3(s, s, 1f);
+        }
+
         /// <summary>
         /// Displays the Win panel with Next and Main Menu buttons.
         /// </summary>
@@ -122,9 +150,26 @@ namespace Gamitech.UI
             if (winPanel != null)
             {
                 winPanel.SetActive(true);
+                StartCardPop(winPanel.transform.Find("WinCard"));
             }
 
             FreezePlayer();
+            if (gameObject.activeInHierarchy)
+            {
+                if (_slowMoCoroutine != null) StopCoroutine(_slowMoCoroutine);
+                _slowMoCoroutine = StartCoroutine(VictorySlowMoRoutine());
+            }
+        }
+
+        private IEnumerator VictorySlowMoRoutine()
+        {
+            Time.timeScale = 0.35f;
+            yield return new WaitForSecondsRealtime(0.20f);
+            if (!PauseMenuUI.IsGamePaused)
+            {
+                Time.timeScale = 1f;
+            }
+            _slowMoCoroutine = null;
         }
 
         /// <summary>
@@ -140,6 +185,7 @@ namespace Gamitech.UI
             if (losePanel != null)
             {
                 losePanel.SetActive(true);
+                StartCardPop(losePanel.transform.Find("LoseCard"));
             }
 
             FreezePlayer();
@@ -161,26 +207,39 @@ namespace Gamitech.UI
             }
         }
 
+        private void StartCardPop(Transform card)
+        {
+            _animatingCard = card;
+            if (_animatingCard != null)
+            {
+                _animatingCard.localScale = new Vector3(0.82f, 0.82f, 1f);
+                _popTimer = PopDuration;
+            }
+        }
+
         private void OnNextClicked()
         {
+            Time.timeScale = 1f;
             string targetScene = !string.IsNullOrEmpty(_nextSceneName) ? _nextSceneName : mainMenuSceneName;
             if (!string.IsNullOrEmpty(targetScene))
             {
-                SceneManager.LoadScene(targetScene);
+                SceneTransition.LoadScene(targetScene);
             }
         }
 
         private void OnMainMenuClicked()
         {
+            Time.timeScale = 1f;
             if (!string.IsNullOrEmpty(mainMenuSceneName))
             {
-                SceneManager.LoadScene(mainMenuSceneName);
+                SceneTransition.LoadScene(mainMenuSceneName);
             }
         }
 
         private void OnRestartClicked()
         {
-            SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+            Time.timeScale = 1f;
+            SceneTransition.LoadScene(SceneManager.GetActiveScene().buildIndex);
         }
 
         private void FreezePlayer()
@@ -200,4 +259,3 @@ namespace Gamitech.UI
         }
     }
 }
-

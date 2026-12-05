@@ -1,0 +1,89 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &3526806340968386167
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 3322911304786351969}
+  - component: {fileID: 6411556563785660007}
+  m_Layer: 0
+  m_Name: AudioManager
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &3322911304786351969
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3526806340968386167}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &6411556563785660007
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3526806340968386167}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1ee5302a27ffe0d4e979be4cd1717695, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Gamitech.Audio.AudioManager
+  bgmTracks:
+  - id: menu
+    clip: {fileID: 8300000, guid: dbcc5323baa4c4a40b247cc3278b1355, type: 3}
+    volume: 0.65
+    loop: 1
+  - id: gameplay
+    clip: {fileID: 8300000, guid: 0578f1e0f6cd04643b37cb1511b63ae6, type: 3}
+    volume: 0.65
+    loop: 1
+  sfxClips:
+  - id: click
+    clip: {fileID: 8300000, guid: 4c8a57229874e304aa7e03b9ed7f4cd4, type: 3}
+    volume: 0.85
+    loop: 0
+  - id: jump
+    clip: {fileID: 8300000, guid: cede2d2885dcedd40a70617cffc24450, type: 3}
+    volume: 0.8
+    loop: 0
+  - id: death
+    clip: {fileID: 8300000, guid: 041729e2117344b4aba8ddc6b67d7836, type: 3}
+    volume: 0.9
+    loop: 0
+  - id: plate
+    clip: {fileID: 8300000, guid: 5488e92ba56ac5045a930080a1eb7472, type: 3}
+    volume: 0.85
+    loop: 0
+  - id: win
+    clip: {fileID: 8300000, guid: 85473e0527541594096b0925d22ba9d3, type: 3}
+    volume: 0.9
+    loop: 0
+  - id: land
+    clip: {fileID: 8300000, guid: fe6e4793db89d6f4faadd1fa4593913d, type: 3}
+    volume: 0.7
+    loop: 0
+  - id: gate
+    clip: {fileID: 8300000, guid: 810e87c8e0426594db77586742da47b0, type: 3}
+    volume: 0.8
+    loop: 0
+  - id: respawn
+    clip: {fileID: 8300000, guid: 911457291c553fa4b86ffe322f51d28b, type: 3}
+    volume: 0.85
+    loop: 0
+  defaultFadeDuration: 0.75

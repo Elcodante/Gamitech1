@@ -1,3 +1,4 @@
+using Gamitech.Audio;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -27,8 +28,8 @@ namespace Gamitech.UI
 
         private void Awake()
         {
-            HideSettings();
-            HideCredit();
+            if (settingsPanel != null) settingsPanel.SetActive(false);
+            if (creditPanel != null) creditPanel.SetActive(false);
         }
 
         private void OnEnable()
@@ -92,9 +93,10 @@ namespace Gamitech.UI
         /// </summary>
         public void PlayGame()
         {
+            AudioManager.Instance.PlaySFX("click");
             if (!string.IsNullOrEmpty(gameplaySceneName))
             {
-                SceneManager.LoadScene(gameplaySceneName);
+                SceneTransition.LoadScene(gameplaySceneName);
             }
         }
 
@@ -103,6 +105,7 @@ namespace Gamitech.UI
         /// </summary>
         public void ShowSettings()
         {
+            AudioManager.Instance.PlaySFX("click");
             HideCredit();
             if (settingsPanel != null)
             {
@@ -115,6 +118,7 @@ namespace Gamitech.UI
         /// </summary>
         public void HideSettings()
         {
+            AudioManager.Instance.PlaySFX("click");
             if (settingsPanel != null)
             {
                 settingsPanel.SetActive(false);
@@ -126,6 +130,7 @@ namespace Gamitech.UI
         /// </summary>
         public void ShowCredit()
         {
+            AudioManager.Instance.PlaySFX("click");
             HideSettings();
             if (creditPanel != null)
             {
@@ -138,6 +143,7 @@ namespace Gamitech.UI
         /// </summary>
         public void HideCredit()
         {
+            AudioManager.Instance.PlaySFX("click");
             if (creditPanel != null)
             {
                 creditPanel.SetActive(false);
