@@ -12,6 +12,7 @@ GameObject:
   - component: {fileID: 2666806704670428339}
   - component: {fileID: 8503464308835012227}
   - component: {fileID: 6143051310486598340}
+  - component: {fileID: 1486507087493906432}
   m_Layer: 10
   m_Name: Corpse_Heavy
   m_TagString: Untagged
@@ -103,7 +104,7 @@ Rigidbody2D:
   m_ExcludeLayers:
     serializedVersion: 2
     m_Bits: 0
-  m_Interpolate: 0
+  m_Interpolate: 1
   m_SleepingMode: 1
   m_CollisionDetection: 1
   m_Constraints: 5
@@ -167,3 +168,19 @@ SpriteRenderer:
   m_WasSpriteAssigned: 1
   m_SpriteSortPoint: 0
   m_BlendShapeWeights: []
+--- !u!114 &1486507087493906432
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1809200208131366157}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0790aa2f9d5b4684ab224364642e3360, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Gamitech.Juice.CorpseJuice
+  popDuration: 0.16
+  flashDuration: 0.14
+  startScaleMultiplier: 1.24
+  heavyImpactFeedback: 1

@@ -1,10 +1,12 @@
 using System;
+using Gamitech.Audio;
 using UnityEngine;
+using UnityEngine.Rendering.Universal;
 using UnityEngine.SceneManagement;
 
 /// <summary>
 /// Level exit trigger. Can require one or more PressurePlates to be pressed before unlocking.
-/// Triggers LevelCompleted when reached while unlocked.
+/// Triggers LevelCompleted, updates Point Light2D, and plays sparkle particles when unlocked.
 /// </summary>
 [RequireComponent(typeof(Collider2D))]
 public class ExitDoor : MonoBehaviour
@@ -16,6 +18,8 @@ public class ExitDoor : MonoBehaviour
 
     private SpriteRenderer _spriteRenderer;
     private Renderer _renderer;
+    private Light2D _light2D;
+    private ParticleSystem _sparkleParticles;
     private MaterialPropertyBlock _propBlock;
     private bool _isUnlocked;
     private bool _completed;
@@ -29,7 +33,14 @@ public class ExitDoor : MonoBehaviour
     {
         _spriteRenderer = GetComponent<SpriteRenderer>();
         _renderer = GetComponent<Renderer>();
+        _light2D = GetComponentInChildren<Light2D>(true);
+        _sparkleParticles = GetComponentInChildren<ParticleSystem>(true);
         _propBlock = new MaterialPropertyBlock();
+
+        if (_sparkleParticles == null)
+        {
+            CreateSparkleParticles();
+        }
     }
 
     private void OnEnable()
@@ -76,6 +87,7 @@ public class ExitDoor : MonoBehaviour
         }
 
         _completed = true;
+        AudioManager.Instance.PlaySFX("win");
 
         if (LevelCompleted != null)
         {
@@ -115,15 +127,61 @@ public class ExitDoor : MonoBehaviour
         if (_spriteRenderer != null)
         {
             _spriteRenderer.color = targetColor;
-            return;
         }
-
-        if (_renderer != null)
+        else if (_renderer != null)
         {
             _renderer.GetPropertyBlock(_propBlock);
             _propBlock.SetColor("_Color", targetColor);
             _propBlock.SetColor("_BaseColor", targetColor);
             _renderer.SetPropertyBlock(_propBlock);
         }
+
+        if (_light2D != null)
+        {
+            _light2D.color = targetColor;
+            _light2D.intensity = _isUnlocked ? 1.6f : 0.25f;
+        }
+
+        if (_sparkleParticles != null)
+        {
+            if (_isUnlocked && !_sparkleParticles.isPlaying)
+            {
+                _sparkleParticles.Play();
+            }
+            else if (!_isUnlocked && _sparkleParticles.isPlaying)
+            {
+                _sparkleParticles.Stop(true, ParticleSystemStopBehavior.StopEmitting);
+            }
+        }
+    }
+
+    private void CreateSparkleParticles()
+    {
+        GameObject psGo = new GameObject("DoorSparkles");
+        psGo.transform.SetParent(transform, false);
+        psGo.transform.localPosition = Vector3.zero;
+
+        _sparkleParticles = psGo.AddComponent<ParticleSystem>();
+        _sparkleParticles.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+
+        ParticleSystem.MainModule main = _sparkleParticles.main;
+        main.loop = true;
+        main.playOnAwake = false;
+        main.startLifetime = new ParticleSystem.MinMaxCurve(0.6f, 1.1f);
+        main.startSpeed = new ParticleSystem.MinMaxCurve(0.4f, 0.9f);
+        main.startSize = new ParticleSystem.MinMaxCurve(0.06f, 0.12f);
+        main.startColor = unlockedColor;
+        main.gravityModifier = -0.25f;
+
+        ParticleSystem.EmissionModule emission = _sparkleParticles.emission;
+        emission.rateOverTime = 8f;
+
+        ParticleSystem.ShapeModule shape = _sparkleParticles.shape;
+        shape.shapeType = ParticleSystemShapeType.Box;
+        shape.scale = new Vector3(0.8f, 1.4f, 0.1f);
+
+        ParticleSystemRenderer psRenderer = psGo.GetComponent<ParticleSystemRenderer>();
+        psRenderer.sharedMaterial = Gamitech.Juice.JuiceVFX.SharedSquareMaterial;
+        psRenderer.sortingOrder = 12;
     }
 }

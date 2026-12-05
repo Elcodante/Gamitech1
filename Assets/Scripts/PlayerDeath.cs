@@ -1,12 +1,15 @@
 using System;
+using System.Collections;
+using Gamitech.Audio;
+using Gamitech.Juice;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 
 /// <summary>
 /// Handles player death on Hazard triggers or voluntary sacrifice (E key),
-/// corpse spawning aligned to the player's collider bounds, remaining lives tracking,
-/// respawn at SpawnPoint, and R quick-restart.
+/// corpse spawning aligned to the player's collider bounds, hitstop & camera shake,
+/// death burst VFX, remaining lives tracking, respawn at SpawnPoint, and R quick-restart.
 /// </summary>
 [RequireComponent(typeof(Rigidbody2D), typeof(Collider2D))]
 public class PlayerDeath : MonoBehaviour
@@ -20,6 +23,11 @@ public class PlayerDeath : MonoBehaviour
     [SerializeField] private GameObject corpseHeavyPrefab;
     [SerializeField] private bool selfSacrificeSpawnsHeavy = true;
 
+    [Header("Juicing")]
+    [SerializeField] private float hitstopDuration = 0.05f;
+    [SerializeField] private float deathShakeDuration = 0.16f;
+    [SerializeField] private float deathShakeMagnitude = 0.14f;
+
     [Header("Inputs")]
     [SerializeField] private InputAction selfSacrificeAction;
     [SerializeField] private InputAction restartAction;
@@ -27,6 +35,7 @@ public class PlayerDeath : MonoBehaviour
     private Rigidbody2D _rb;
     private Collider2D _playerCollider;
     private playerMovement _movement;
+    private Coroutine _hitstopCoroutine;
     private int _remainingLives;
     private bool _isOutOfLives;
     private float _lastDeathTime = -1f;
@@ -82,6 +91,13 @@ public class PlayerDeath : MonoBehaviour
 
     private void OnDisable()
     {
+        if (_hitstopCoroutine != null)
+        {
+            StopCoroutine(_hitstopCoroutine);
+            _hitstopCoroutine = null;
+            Time.timeScale = 1f;
+        }
+
         if (selfSacrificeAction != null)
         {
             selfSacrificeAction.performed -= OnSelfSacrificePerformed;
@@ -147,6 +163,7 @@ public class PlayerDeath : MonoBehaviour
     /// </summary>
     public void RestartLevel()
     {
+        Time.timeScale = 1f;
         SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
     }
 
@@ -154,7 +171,6 @@ public class PlayerDeath : MonoBehaviour
     {
         Vector2 preDeathVelocity = _rb != null ? _rb.linearVelocity : Vector2.zero;
 
-        // Immediately halt the player so they cannot move past the hazard on death.
         if (_movement != null)
         {
             _movement.ResetMovementState();
@@ -178,10 +194,12 @@ public class PlayerDeath : MonoBehaviour
             : (hazard != null && hazard.SpawnHeavyCorpse);
 
         GameObject prefabToSpawn = useHeavy ? corpseHeavyPrefab : corpseStaticPrefab;
+        Vector3 vfxPosition = _playerCollider != null ? _playerCollider.bounds.center : transform.position;
 
         if (prefabToSpawn != null)
         {
             Vector3 spawnPos = ComputeCorpseSpawnPosition(hazardCollider, prefabToSpawn, useHeavy, isSelfSacrifice);
+            vfxPosition = spawnPos;
             GameObject corpse = Instantiate(prefabToSpawn, spawnPos, Quaternion.identity);
 
             if (corpse.TryGetComponent<Collider2D>(out var corpseCol))
@@ -208,6 +226,17 @@ public class PlayerDeath : MonoBehaviour
             }
         }
 
+        Color burstColor = isSelfSacrifice
+            ? new Color(0.35f, 0.82f, 1.0f, 1f)
+            : (hazard != null && hazard.Type == Hazard.HazardType.Laser
+                ? new Color(1.0f, 0.22f, 0.62f, 1f)
+                : new Color(0.96f, 0.26f, 0.24f, 1f));
+
+        JuiceVFX.SpawnBurst(vfxPosition, burstColor, 16, 4.8f, 0.16f, 0.42f, 1.1f);
+        CameraShake.Trigger(deathShakeDuration, deathShakeMagnitude);
+        AudioManager.Instance.PlaySFX("death");
+        TriggerHitstop();
+
         _remainingLives = Mathf.Max(0, _remainingLives - 1);
         LivesChanged?.Invoke(_remainingLives, maxLives);
 
@@ -232,6 +261,33 @@ public class PlayerDeath : MonoBehaviour
         RespawnPlayer();
     }
 
+    private void TriggerHitstop()
+    {
+        if (hitstopDuration <= 0f || !gameObject.activeInHierarchy)
+        {
+            return;
+        }
+
+        if (_hitstopCoroutine != null)
+        {
+            StopCoroutine(_hitstopCoroutine);
+            Time.timeScale = 1f;
+        }
+
+        _hitstopCoroutine = StartCoroutine(HitstopRoutine());
+    }
+
+    private IEnumerator HitstopRoutine()
+    {
+        Time.timeScale = 0f;
+        yield return new WaitForSecondsRealtime(hitstopDuration);
+        if (!Gamitech.UI.PauseMenuUI.IsGamePaused)
+        {
+            Time.timeScale = 1f;
+        }
+        _hitstopCoroutine = null;
+    }
+
     private Vector3 ComputeCorpseSpawnPosition(Collider2D hazardCollider, GameObject prefab, bool useHeavy, bool isSelfSacrifice)
     {
         Physics2D.SyncTransforms();
@@ -247,7 +303,6 @@ public class PlayerDeath : MonoBehaviour
 
         if (isSelfSacrifice || useHeavy || hazardCollider == null)
         {
-            // Align corpse bottom with player's feet + slight clearance so it never embeds into the floor.
             return new Vector3(spawnX, playerMinY + corpseHalfHeight + 0.02f, transform.position.z);
         }
 
@@ -270,6 +325,8 @@ public class PlayerDeath : MonoBehaviour
         {
             transform.position = spawnPoint.position;
         }
+
+        JuiceVFX.SpawnDust(transform.position, 6, 2.0f, 0.14f);
     }
 
     private void OnSelfSacrificePerformed(InputAction.CallbackContext context)

@@ -1,0 +1,347 @@
+using System;
+using System.Collections;
+using UnityEngine;
+
+namespace Gamitech.Audio
+{
+    /// <summary>
+    /// Singleton AudioManager using inspector arrays, ID-based playback,
+    /// Main/BGM/SFX volume channels, and smooth BGM crossfade transitions.
+    /// </summary>
+    public class AudioManager : MonoBehaviour
+    {
+        [Serializable]
+        public struct SoundEntry
+        {
+            public string id;
+            public AudioClip clip;
+            [Range(0f, 1f)] public float volume;
+            public bool loop;
+        }
+
+        private const string PrefMainVolume = "Audio_MainVolume";
+        private const string PrefBgmVolume = "Audio_BgmVolume";
+        private const string PrefSfxVolume = "Audio_SfxVolume";
+
+        private static AudioManager _instance;
+
+        /// <summary>
+        /// Global singleton instance persisting across scene loads.
+        /// </summary>
+        public static AudioManager Instance
+        {
+            get
+            {
+                if (_instance == null)
+                {
+                    _instance = FindAnyObjectByType<AudioManager>();
+                    if (_instance == null)
+                    {
+                        GameObject go = new GameObject("AudioManager");
+                        _instance = go.AddComponent<AudioManager>();
+                    }
+                }
+
+                return _instance;
+            }
+        }
+
+        [Header("Audio Arrays (Lookup by ID)")]
+        [SerializeField] private SoundEntry[] bgmTracks = new SoundEntry[]
+        {
+            new SoundEntry { id = "menu", volume = 0.8f, loop = true },
+            new SoundEntry { id = "gameplay", volume = 0.8f, loop = true }
+        };
+
+        [SerializeField] private SoundEntry[] sfxClips = new SoundEntry[]
+        {
+            new SoundEntry { id = "click", volume = 1f, loop = false },
+            new SoundEntry { id = "jump", volume = 0.85f, loop = false },
+            new SoundEntry { id = "death", volume = 1f, loop = false },
+            new SoundEntry { id = "plate", volume = 0.9f, loop = false },
+            new SoundEntry { id = "win", volume = 1f, loop = false }
+        };
+
+        [Header("Transition")]
+        [SerializeField] private float defaultFadeDuration = 0.75f;
+
+        private AudioSource _bgmSourceA;
+        private AudioSource _bgmSourceB;
+        private AudioSource _activeBgmSource;
+        private AudioSource _sfxSource;
+
+        private Coroutine _fadeCoroutine;
+        private string _currentBgmId;
+        private float _activeBgmTrackBaseVolume = 1f;
+        private float _fadeWeight = 1f;
+
+        public float MainVolume { get; private set; } = 1f;
+        public float BgmVolume { get; private set; } = 1f;
+        public float SfxVolume { get; private set; } = 1f;
+        public string CurrentBgmId => _currentBgmId;
+        public bool IsTransitioning => _fadeCoroutine != null;
+        public float ActiveBgmOutputVolume => _activeBgmSource != null ? _activeBgmSource.volume : 0f;
+        public SoundEntry[] BgmTracks => bgmTracks;
+        public SoundEntry[] SfxClips => sfxClips;
+
+        private void Awake()
+        {
+            if (_instance != null && _instance != this)
+            {
+                Destroy(gameObject);
+                return;
+            }
+
+            _instance = this;
+            DontDestroyOnLoad(gameObject);
+
+            InitializeAudioSources();
+            LoadVolumes();
+            ApplyActiveBgmVolume();
+        }
+
+        private void OnDestroy()
+        {
+            if (_instance == this)
+            {
+                _instance = null;
+            }
+        }
+
+        /// <summary>
+        /// Sets master/main volume (0..1) and updates active BGM output immediately.
+        /// </summary>
+        public void SetMainVolume(float value)
+        {
+            MainVolume = Mathf.Clamp01(value);
+            PlayerPrefs.SetFloat(PrefMainVolume, MainVolume);
+            ApplyActiveBgmVolume();
+        }
+
+        /// <summary>
+        /// Sets BGM channel volume (0..1) and updates active BGM output immediately.
+        /// </summary>
+        public void SetBgmVolume(float value)
+        {
+            BgmVolume = Mathf.Clamp01(value);
+            PlayerPrefs.SetFloat(PrefBgmVolume, BgmVolume);
+            ApplyActiveBgmVolume();
+        }
+
+        /// <summary>
+        /// Sets SFX channel volume (0..1).
+        /// </summary>
+        public void SetSfxVolume(float value)
+        {
+            SfxVolume = Mathf.Clamp01(value);
+            PlayerPrefs.SetFloat(PrefSfxVolume, SfxVolume);
+        }
+
+        /// <summary>
+        /// Plays any audio entry (checks SFX array first, then BGM array) by its string ID.
+        /// </summary>
+        public bool PlayById(string id)
+        {
+            if (PlaySFX(id))
+            {
+                return true;
+            }
+
+            return PlayBGM(id);
+        }
+
+        /// <summary>
+        /// Plays a one-shot SFX from the sfxClips array matching the given ID.
+        /// </summary>
+        public bool PlaySFX(string id)
+        {
+            if (string.IsNullOrEmpty(id) || sfxClips == null)
+            {
+                return false;
+            }
+
+            for (int i = 0; i < sfxClips.Length; i++)
+            {
+                if (string.Equals(sfxClips[i].id, id, StringComparison.OrdinalIgnoreCase))
+                {
+                    if (sfxClips[i].clip != null && _sfxSource != null)
+                    {
+                        float scale = MainVolume * SfxVolume * Mathf.Clamp01(sfxClips[i].volume > 0f ? sfxClips[i].volume : 1f);
+                        _sfxSource.PlayOneShot(sfxClips[i].clip, scale);
+                    }
+
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        /// <summary>
+        /// Transitions smoothly to a BGM track from the bgmTracks array matching the given ID.
+        /// </summary>
+        public bool PlayBGM(string id, float fadeDuration = -1f)
+        {
+            if (string.IsNullOrEmpty(id) || bgmTracks == null)
+            {
+                return false;
+            }
+
+            int foundIndex = -1;
+            for (int i = 0; i < bgmTracks.Length; i++)
+            {
+                if (string.Equals(bgmTracks[i].id, id, StringComparison.OrdinalIgnoreCase))
+                {
+                    foundIndex = i;
+                    break;
+                }
+            }
+
+            if (foundIndex < 0)
+            {
+                return false;
+            }
+
+            SoundEntry entry = bgmTracks[foundIndex];
+            if (string.Equals(_currentBgmId, entry.id, StringComparison.OrdinalIgnoreCase) &&
+                _activeBgmSource != null && (_activeBgmSource.isPlaying || entry.clip == null))
+            {
+                return true;
+            }
+
+            float duration = fadeDuration >= 0f ? fadeDuration : defaultFadeDuration;
+            _currentBgmId = entry.id;
+            _activeBgmTrackBaseVolume = entry.volume > 0f ? entry.volume : 1f;
+
+            AudioSource outgoing = _activeBgmSource;
+            AudioSource incoming = (_activeBgmSource == _bgmSourceA) ? _bgmSourceB : _bgmSourceA;
+            _activeBgmSource = incoming;
+
+            incoming.clip = entry.clip;
+            incoming.loop = entry.loop;
+            incoming.volume = 0f;
+
+            if (entry.clip != null)
+            {
+                incoming.Play();
+            }
+
+            if (_fadeCoroutine != null)
+            {
+                StopCoroutine(_fadeCoroutine);
+            }
+
+            if (duration <= 0.001f || !gameObject.activeInHierarchy)
+            {
+                if (outgoing != null)
+                {
+                    outgoing.Stop();
+                    outgoing.volume = 0f;
+                }
+
+                _fadeWeight = 1f;
+                ApplyActiveBgmVolume();
+                _fadeCoroutine = null;
+            }
+            else
+            {
+                _fadeCoroutine = StartCoroutine(CrossfadeRoutine(outgoing, incoming, duration));
+            }
+
+            return true;
+        }
+
+        /// <summary>
+        /// Fades out and stops the currently playing BGM.
+        /// </summary>
+        public void StopBGM(float fadeDuration = -1f)
+        {
+            float duration = fadeDuration >= 0f ? fadeDuration : defaultFadeDuration;
+            _currentBgmId = null;
+
+            if (_fadeCoroutine != null)
+            {
+                StopCoroutine(_fadeCoroutine);
+            }
+
+            if (duration <= 0.001f || !gameObject.activeInHierarchy)
+            {
+                if (_bgmSourceA != null) { _bgmSourceA.Stop(); _bgmSourceA.volume = 0f; }
+                if (_bgmSourceB != null) { _bgmSourceB.Stop(); _bgmSourceB.volume = 0f; }
+                _fadeCoroutine = null;
+                return;
+            }
+
+            _fadeCoroutine = StartCoroutine(CrossfadeRoutine(_activeBgmSource, null, duration));
+        }
+
+        private IEnumerator CrossfadeRoutine(AudioSource outgoing, AudioSource incoming, float duration)
+        {
+            float elapsed = 0f;
+            float outgoingStartVol = outgoing != null ? outgoing.volume : 0f;
+            _fadeWeight = 0f;
+
+            while (elapsed < duration)
+            {
+                elapsed += Time.unscaledDeltaTime;
+                float t = Mathf.Clamp01(elapsed / duration);
+                _fadeWeight = t;
+
+                if (outgoing != null)
+                {
+                    outgoing.volume = Mathf.Lerp(outgoingStartVol, 0f, t);
+                }
+
+                if (incoming != null)
+                {
+                    incoming.volume = MainVolume * BgmVolume * _activeBgmTrackBaseVolume * t;
+                }
+
+                yield return null;
+            }
+
+            if (outgoing != null)
+            {
+                outgoing.Stop();
+                outgoing.volume = 0f;
+            }
+
+            _fadeWeight = 1f;
+            ApplyActiveBgmVolume();
+            _fadeCoroutine = null;
+        }
+
+        private void ApplyActiveBgmVolume()
+        {
+            if (_activeBgmSource != null)
+            {
+                _activeBgmSource.volume = MainVolume * BgmVolume * _activeBgmTrackBaseVolume * _fadeWeight;
+            }
+        }
+
+        private void InitializeAudioSources()
+        {
+            _bgmSourceA = gameObject.AddComponent<AudioSource>();
+            _bgmSourceA.playOnAwake = false;
+            _bgmSourceA.loop = true;
+
+            _bgmSourceB = gameObject.AddComponent<AudioSource>();
+            _bgmSourceB.playOnAwake = false;
+            _bgmSourceB.loop = true;
+
+            _sfxSource = gameObject.AddComponent<AudioSource>();
+            _sfxSource.playOnAwake = false;
+            _sfxSource.loop = false;
+
+            _activeBgmSource = _bgmSourceA;
+        }
+
+        private void LoadVolumes()
+        {
+            MainVolume = PlayerPrefs.GetFloat(PrefMainVolume, 1f);
+            BgmVolume = PlayerPrefs.GetFloat(PrefBgmVolume, 1f);
+            SfxVolume = PlayerPrefs.GetFloat(PrefSfxVolume, 1f);
+        }
+    }
+}
+

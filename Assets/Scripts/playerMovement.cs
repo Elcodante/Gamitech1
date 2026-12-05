@@ -1,9 +1,12 @@
+using Gamitech.Audio;
+using Gamitech.Juice;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
 /// <summary>
 /// Handles 2D movement (A/D on ground and in air), variable-height jumping
-/// (short tap vs long hold Space), sprite flipping, and Animator state updates.
+/// (short tap vs long hold Space), Coyote Time, Jump Buffering,
+/// Squash & Stretch, footstep/landing dust, sprite flipping, and Animator states.
 /// </summary>
 [RequireComponent(typeof(Rigidbody2D), typeof(BoxCollider2D))]
 public class playerMovement : MonoBehaviour
@@ -16,6 +19,18 @@ public class playerMovement : MonoBehaviour
     [SerializeField] private float moveSpeed = 5f;
     [SerializeField] private float jumpForce = 10.5f;
     [SerializeField, Range(0.1f, 1f)] private float jumpCutMultiplier = 0.45f;
+
+    [Header("Game Feel (Coyote & Buffer)")]
+    [SerializeField] private float coyoteTime = 0.1f;
+    [SerializeField] private float jumpBufferTime = 0.1f;
+
+    [Header("Squash & Stretch")]
+    [SerializeField] private Vector2 jumpSquashScale = new Vector2(0.85f, 1.16f);
+    [SerializeField] private Vector2 landSquashScale = new Vector2(1.18f, 0.85f);
+    [SerializeField] private float squashRecoverSpeed = 14f;
+
+    [Header("Dust VFX")]
+    [SerializeField] private float runDustInterval = 0.18f;
 
     [Header("Ground Check")]
     [SerializeField] private Transform groundCheck;
@@ -31,10 +46,17 @@ public class playerMovement : MonoBehaviour
     private SpriteRenderer _spriteRenderer;
     private Animator _animator;
 
+    private Vector3 _baseScale;
     private float _moveInput;
-    private bool _jumpRequested;
+    private float _coyoteTimer;
+    private float _jumpBufferTimer;
+    private float _runDustTimer;
     private bool _jumpCutRequested;
+    private bool _wasGrounded;
     private bool _controlsEnabled = true;
+
+    public bool IsCoyoteActive => _coyoteTimer > 0f;
+    public bool HasJumpBuffer => _jumpBufferTimer > 0f;
 
     private void Awake()
     {
@@ -43,6 +65,7 @@ public class playerMovement : MonoBehaviour
         _spriteRenderer = GetComponent<SpriteRenderer>();
         _animator = GetComponent<Animator>();
 
+        _baseScale = transform.localScale;
         _rb.freezeRotation = true;
 
         if (groundLayer.value == 0)
@@ -85,16 +108,27 @@ public class playerMovement : MonoBehaviour
 
     private void Update()
     {
+        RecoverSquashStretch();
+
+        bool grounded = IsGrounded();
+
         if (!_controlsEnabled)
         {
             _moveInput = 0f;
-            UpdateAnimator(IsGrounded());
+            UpdateAnimator(grounded);
             return;
         }
 
         _moveInput = moveAction != null ? moveAction.ReadValue<float>() : 0f;
+
+        if (_jumpBufferTimer > 0f)
+        {
+            _jumpBufferTimer = Mathf.Max(0f, _jumpBufferTimer - Time.deltaTime);
+        }
+
+        UpdateRunDust(grounded);
         UpdateFacingDirection();
-        UpdateAnimator(IsGrounded());
+        UpdateAnimator(grounded);
     }
 
     private void FixedUpdate()
@@ -102,7 +136,7 @@ public class playerMovement : MonoBehaviour
         if (!_controlsEnabled)
         {
             _rb.linearVelocity = new Vector2(0f, _rb.linearVelocity.y);
-            _jumpRequested = false;
+            _jumpBufferTimer = 0f;
             _jumpCutRequested = false;
             return;
         }
@@ -110,18 +144,34 @@ public class playerMovement : MonoBehaviour
         Vector2 velocity = _rb.linearVelocity;
         bool grounded = IsGrounded();
 
+        // Landing feedback (squash + dust) when transitioning from air to ground.
+        if (!_wasGrounded && grounded && velocity.y <= 0.1f)
+        {
+            ApplySquashStretch(landSquashScale);
+            JuiceVFX.SpawnDust(GetFeetPosition(), 5, 1.5f, 0.12f);
+        }
+
+        if (grounded)
+        {
+            _coyoteTimer = coyoteTime;
+        }
+        else
+        {
+            _coyoteTimer = Mathf.Max(0f, _coyoteTimer - Time.fixedDeltaTime);
+        }
+
         // Allow horizontal movement both on ground and while airborne.
         velocity.x = _moveInput * moveSpeed;
 
-        // Long jump starts with full jumpForce; short jump cuts velocity on early release.
-        if (_jumpRequested)
+        // Execute buffered jump if grounded or within Coyote Time window.
+        if (_jumpBufferTimer > 0f && _coyoteTimer > 0f)
         {
-            if (grounded)
-            {
-                velocity.y = jumpForce;
-            }
-
-            _jumpRequested = false;
+            velocity.y = jumpForce;
+            _jumpBufferTimer = 0f;
+            _coyoteTimer = 0f;
+            ApplySquashStretch(jumpSquashScale);
+            JuiceVFX.SpawnDust(GetFeetPosition(), 6, 1.8f, 0.13f);
+            AudioManager.Instance.PlaySFX("jump");
         }
 
         if (_jumpCutRequested)
@@ -134,6 +184,7 @@ public class playerMovement : MonoBehaviour
             _jumpCutRequested = false;
         }
 
+        _wasGrounded = grounded;
         _rb.linearVelocity = velocity;
         UpdateAnimator(grounded);
     }
@@ -172,22 +223,67 @@ public class playerMovement : MonoBehaviour
         if (!isEnabled)
         {
             _moveInput = 0f;
-            _jumpRequested = false;
+            _jumpBufferTimer = 0f;
             _jumpCutRequested = false;
         }
     }
 
     /// <summary>
-    /// Resets velocity and pending jump requests (used on respawn).
+    /// Resets velocity, timers, scale, and pending jump requests (used on respawn).
     /// </summary>
     public void ResetMovementState()
     {
-        _jumpRequested = false;
+        _jumpBufferTimer = 0f;
+        _coyoteTimer = 0f;
         _jumpCutRequested = false;
+        _wasGrounded = false;
+        transform.localScale = _baseScale;
         if (_rb != null)
         {
             _rb.linearVelocity = Vector2.zero;
         }
+    }
+
+    private void ApplySquashStretch(Vector2 factor)
+    {
+        transform.localScale = new Vector3(_baseScale.x * factor.x, _baseScale.y * factor.y, _baseScale.z);
+    }
+
+    private void RecoverSquashStretch()
+    {
+        if (transform.localScale != _baseScale)
+        {
+            transform.localScale = Vector3.Lerp(transform.localScale, _baseScale, Time.deltaTime * squashRecoverSpeed);
+        }
+    }
+
+    private void UpdateRunDust(bool grounded)
+    {
+        if (grounded && Mathf.Abs(_moveInput) > 0.1f)
+        {
+            _runDustTimer -= Time.deltaTime;
+            if (_runDustTimer <= 0f)
+            {
+                _runDustTimer = runDustInterval;
+                JuiceVFX.SpawnDust(GetFeetPosition(), 2, 0.9f, 0.09f);
+            }
+        }
+        else
+        {
+            _runDustTimer = 0f;
+        }
+    }
+
+    private Vector3 GetFeetPosition()
+    {
+        if (groundCheck != null)
+        {
+            return groundCheck.position;
+        }
+
+        return _boxCollider != null
+            ? new Vector3(_boxCollider.bounds.center.x, _boxCollider.bounds.min.y, 0f)
+            : transform.position;
     }
 
     private void UpdateFacingDirection()
@@ -230,7 +326,7 @@ public class playerMovement : MonoBehaviour
     {
         if (_controlsEnabled)
         {
-            _jumpRequested = true;
+            _jumpBufferTimer = jumpBufferTime;
         }
     }
 
