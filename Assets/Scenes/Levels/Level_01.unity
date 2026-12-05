@@ -661,6 +661,22 @@ PrefabInstance:
       propertyPath: spawnPoint
       value: 
       objectReference: {fileID: 1721044120}
+    - target: {fileID: 6443231790893781381, guid: 2546b4c3498fdde4d88b44bf84e852b7, type: 3}
+      propertyPath: restartAction.m_Name
+      value: Restart
+      objectReference: {fileID: 0}
+    - target: {fileID: 6443231790893781381, guid: 2546b4c3498fdde4d88b44bf84e852b7, type: 3}
+      propertyPath: selfSacrificeAction.m_Name
+      value: Self Sacrifice
+      objectReference: {fileID: 0}
+    - target: {fileID: 8053520369271315780, guid: 2546b4c3498fdde4d88b44bf84e852b7, type: 3}
+      propertyPath: jumpAction.m_Name
+      value: Jump
+      objectReference: {fileID: 0}
+    - target: {fileID: 8053520369271315780, guid: 2546b4c3498fdde4d88b44bf84e852b7, type: 3}
+      propertyPath: moveAction.m_Name
+      value: Move
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -1154,7 +1170,7 @@ CompositeCollider2D:
   m_CompositeOperation: 0
   m_CompositeOrder: 0
   m_Offset: {x: 0, y: 0}
-  m_GeometryType: 0
+  m_GeometryType: 1
   m_GenerationType: 0
   m_EdgeRadius: 0
   m_ColliderPaths:

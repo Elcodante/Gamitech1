@@ -758,7 +758,7 @@ Transform:
   m_GameObject: {fileID: 1320807713}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 0, y: -0.52, z: 0}
+  m_LocalPosition: {x: 0, y: -0.02, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -850,6 +850,7 @@ GameObject:
   - component: {fileID: 1551160778}
   - component: {fileID: 1551160781}
   - component: {fileID: 1551160782}
+  - component: {fileID: 1551160783}
   m_Layer: 9
   m_Name: player
   m_TagString: Player
@@ -886,9 +887,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::playerMovement
   moveSpeed: 5
-  jumpForce: 9.5
+  jumpForce: 10.5
+  jumpCutMultiplier: 0.45
   groundCheck: {fileID: 1320807714}
-  groundCheckSize: {x: 0.85, y: 0.14}
+  groundCheckSize: {x: 0.55, y: 0.14}
   groundLayer:
     serializedVersion: 2
     m_Bits: 1280
@@ -973,17 +975,17 @@ BoxCollider2D:
   m_UsedByEffector: 0
   m_CompositeOperation: 0
   m_CompositeOrder: 0
-  m_Offset: {x: 0, y: 0}
+  m_Offset: {x: 0, y: 0.45}
   m_SpriteTilingProperty:
     border: {x: 0, y: 0, z: 0, w: 0}
-    pivot: {x: 0.5, y: 0.5}
-    oldSize: {x: 1, y: 1}
+    pivot: {x: 0.5, y: 0}
+    oldSize: {x: 0.5625, y: 0.90625}
     newSize: {x: 1, y: 1}
     adaptiveTilingThreshold: 0.5
     drawMode: 0
     adaptiveTiling: 0
   m_AutoTiling: 0
-  m_Size: {x: 1, y: 1}
+  m_Size: {x: 0.65, y: 0.9}
   m_EdgeRadius: 0
 --- !u!114 &1551160781
 MonoBehaviour:
@@ -1001,8 +1003,19 @@ MonoBehaviour:
   spawnPoint: {fileID: 147332339}
   corpseStaticPrefab: {fileID: 9022775914984052710, guid: ea311688419cc9946b59390ca333e430, type: 3}
   corpseHeavyPrefab: {fileID: 1809200208131366157, guid: c1f67865c691eb0448d30356f42549b9, type: 3}
+  selfSacrificeSpawnsHeavy: 1
+  selfSacrificeAction:
+    m_Name: Self Sacrifice
+    m_Type: 0
+    m_ExpectedControlType: 
+    m_Id: 20119549-ffff-459d-a8c2-d63885979ae4
+    m_Processors: 
+    m_Interactions: 
+    m_SingletonActionBindings: []
+    m_Flags: 0
+    m_Priority: 0
   restartAction:
-    m_Name: 
+    m_Name: Restart
     m_Type: 0
     m_ExpectedControlType: 
     m_Id: fca67c9c-2136-4701-b94b-da447dc6a155
@@ -1060,8 +1073,8 @@ SpriteRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 10
   m_MaskInteraction: 0
-  m_Sprite: {fileID: 7482667652216324306, guid: 560c6f9e94fd3cd488424f980b5b97b5, type: 3}
-  m_Color: {r: 0.25, g: 0.72, b: 1, a: 1}
+  m_Sprite: {fileID: -6137007217024267201, guid: dae2becbdfefeca4da657bf78bc4a4f1, type: 3}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
   m_DrawMode: 0
@@ -1071,6 +1084,28 @@ SpriteRenderer:
   m_WasSpriteAssigned: 1
   m_SpriteSortPoint: 0
   m_BlendShapeWeights: []
+--- !u!95 &1551160783
+Animator:
+  serializedVersion: 7
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1551160773}
+  m_Enabled: 1
+  m_Avatar: {fileID: 0}
+  m_Controller: {fileID: 9100000, guid: 786f3226cd6c84c41882a9c0ac4655ee, type: 2}
+  m_CullingMode: 0
+  m_UpdateMode: 0
+  m_ApplyRootMotion: 0
+  m_LinearVelocityBlending: 0
+  m_StabilizeFeet: 0
+  m_AnimatePhysics: 0
+  m_WarningMessage: 
+  m_HasTransformHierarchy: 1
+  m_AllowConstantClipSamplingOptimization: 1
+  m_KeepAnimatorStateOnDisable: 0
+  m_WriteDefaultValuesOnDisable: 0
 --- !u!1 &1554890522
 GameObject:
   m_ObjectHideFlags: 0

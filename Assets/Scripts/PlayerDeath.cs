@@ -5,7 +5,7 @@ using UnityEngine.SceneManagement;
 
 /// <summary>
 /// Handles player death on Hazard triggers or voluntary sacrifice (E key),
-/// corpse spawning at the exact death position, remaining lives tracking,
+/// corpse spawning aligned to the player's collider bounds, remaining lives tracking,
 /// respawn at SpawnPoint, and R quick-restart.
 /// </summary>
 [RequireComponent(typeof(Rigidbody2D), typeof(Collider2D))]
@@ -25,6 +25,7 @@ public class PlayerDeath : MonoBehaviour
     [SerializeField] private InputAction restartAction;
 
     private Rigidbody2D _rb;
+    private Collider2D _playerCollider;
     private playerMovement _movement;
     private int _remainingLives;
     private bool _isOutOfLives;
@@ -40,6 +41,7 @@ public class PlayerDeath : MonoBehaviour
     private void Awake()
     {
         _rb = GetComponent<Rigidbody2D>();
+        _playerCollider = GetComponent<Collider2D>();
         _movement = GetComponent<playerMovement>();
         _remainingLives = maxLives;
 
@@ -179,7 +181,7 @@ public class PlayerDeath : MonoBehaviour
 
         if (prefabToSpawn != null)
         {
-            Vector3 spawnPos = ComputeCorpseSpawnPosition(hazardCollider, useHeavy, isSelfSacrifice);
+            Vector3 spawnPos = ComputeCorpseSpawnPosition(hazardCollider, prefabToSpawn, useHeavy, isSelfSacrifice);
             GameObject corpse = Instantiate(prefabToSpawn, spawnPos, Quaternion.identity);
 
             if (corpse.TryGetComponent<Collider2D>(out var corpseCol))
@@ -230,15 +232,27 @@ public class PlayerDeath : MonoBehaviour
         RespawnPlayer();
     }
 
-    private Vector3 ComputeCorpseSpawnPosition(Collider2D hazardCollider, bool useHeavy, bool isSelfSacrifice)
+    private Vector3 ComputeCorpseSpawnPosition(Collider2D hazardCollider, GameObject prefab, bool useHeavy, bool isSelfSacrifice)
     {
-        if (isSelfSacrifice || useHeavy || hazardCollider == null)
+        Physics2D.SyncTransforms();
+
+        float corpseHalfHeight = 0.5f;
+        if (prefab != null && prefab.TryGetComponent<BoxCollider2D>(out var corpseBox))
         {
-            return transform.position;
+            corpseHalfHeight = (corpseBox.size.y * Mathf.Abs(prefab.transform.localScale.y)) * 0.5f;
         }
 
-        float safeY = Mathf.Max(transform.position.y, hazardCollider.bounds.max.y + 0.05f);
-        return new Vector3(transform.position.x, safeY, transform.position.z);
+        float playerMinY = _playerCollider != null ? _playerCollider.bounds.min.y : transform.position.y;
+        float spawnX = _playerCollider != null ? _playerCollider.bounds.center.x : transform.position.x;
+
+        if (isSelfSacrifice || useHeavy || hazardCollider == null)
+        {
+            // Align corpse bottom with player's feet + slight clearance so it never embeds into the floor.
+            return new Vector3(spawnX, playerMinY + corpseHalfHeight + 0.02f, transform.position.z);
+        }
+
+        float safeY = Mathf.Max(playerMinY + corpseHalfHeight, hazardCollider.bounds.max.y + corpseHalfHeight + 0.05f);
+        return new Vector3(spawnX, safeY, transform.position.z);
     }
 
     private void RespawnPlayer()
