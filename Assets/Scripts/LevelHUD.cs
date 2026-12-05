@@ -80,7 +80,7 @@ public class LevelHUD : MonoBehaviour
 
         if (_statusLabel != null)
         {
-            _statusLabel.text = "A/D: Gerak | Space: Loncat | R: Restart";
+            _statusLabel.text = "A/D: Gerak | Space: Loncat | E: Mati | R: Restart";
         }
     }
 

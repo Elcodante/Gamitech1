@@ -261,7 +261,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 1179628990930067628, guid: 6d4fff06f50cc574680f7e6ae234c797, type: 3}
       propertyPath: m_LocalPosition.x
-      value: -7
+      value: -8.14
       objectReference: {fileID: 0}
     - target: {fileID: 1179628990930067628, guid: 6d4fff06f50cc574680f7e6ae234c797, type: 3}
       propertyPath: m_LocalPosition.y
@@ -431,7 +431,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 7896080801583874484, guid: cd104c52b4661b840a5686f100a87713, type: 3}
       propertyPath: m_LocalPosition.x
-      value: -7
+      value: -8.14
       objectReference: {fileID: 0}
     - target: {fileID: 7896080801583874484, guid: cd104c52b4661b840a5686f100a87713, type: 3}
       propertyPath: m_LocalPosition.y
@@ -503,12 +503,16 @@ PrefabInstance:
       value: Player
       objectReference: {fileID: 0}
     - target: {fileID: 3803131521864862802, guid: 2546b4c3498fdde4d88b44bf84e852b7, type: 3}
+      propertyPath: m_LocalScale.y
+      value: 0.7782
+      objectReference: {fileID: 0}
+    - target: {fileID: 3803131521864862802, guid: 2546b4c3498fdde4d88b44bf84e852b7, type: 3}
       propertyPath: m_LocalPosition.x
       value: -1
       objectReference: {fileID: 0}
     - target: {fileID: 3803131521864862802, guid: 2546b4c3498fdde4d88b44bf84e852b7, type: 3}
       propertyPath: m_LocalPosition.y
-      value: -2
+      value: -2.1109
       objectReference: {fileID: 0}
     - target: {fileID: 3803131521864862802, guid: 2546b4c3498fdde4d88b44bf84e852b7, type: 3}
       propertyPath: m_LocalPosition.z
@@ -550,6 +554,22 @@ PrefabInstance:
       propertyPath: spawnPoint
       value: 
       objectReference: {fileID: 1442365627}
+    - target: {fileID: 6443231790893781381, guid: 2546b4c3498fdde4d88b44bf84e852b7, type: 3}
+      propertyPath: restartAction.m_Name
+      value: Restart
+      objectReference: {fileID: 0}
+    - target: {fileID: 6443231790893781381, guid: 2546b4c3498fdde4d88b44bf84e852b7, type: 3}
+      propertyPath: selfSacrificeAction.m_Name
+      value: Self Sacrifice
+      objectReference: {fileID: 0}
+    - target: {fileID: 8053520369271315780, guid: 2546b4c3498fdde4d88b44bf84e852b7, type: 3}
+      propertyPath: jumpAction.m_Name
+      value: Jump
+      objectReference: {fileID: 0}
+    - target: {fileID: 8053520369271315780, guid: 2546b4c3498fdde4d88b44bf84e852b7, type: 3}
+      propertyPath: moveAction.m_Name
+      value: Move
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []

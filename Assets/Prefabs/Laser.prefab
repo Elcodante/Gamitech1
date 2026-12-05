@@ -95,7 +95,7 @@ MonoBehaviour:
   hazardType: 1
   disableColliderOnHit: 0
   spawnHeavyCorpse: 1
-  inheritMomentum: 1
+  inheritMomentum: 0
   staticCorpseTopOffset: 0.08
 --- !u!212 &5128917390888061865
 SpriteRenderer:

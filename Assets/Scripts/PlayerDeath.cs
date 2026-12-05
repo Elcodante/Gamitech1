@@ -4,8 +4,9 @@ using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 
 /// <summary>
-/// Handles player death on Hazard triggers, corpse spawning at the exact death position,
-/// remaining lives tracking, respawn at SpawnPoint, and R quick-restart.
+/// Handles player death on Hazard triggers or voluntary sacrifice (E key),
+/// corpse spawning at the exact death position, remaining lives tracking,
+/// respawn at SpawnPoint, and R quick-restart.
 /// </summary>
 [RequireComponent(typeof(Rigidbody2D), typeof(Collider2D))]
 public class PlayerDeath : MonoBehaviour
@@ -17,8 +18,10 @@ public class PlayerDeath : MonoBehaviour
     [Header("Corpse Prefabs")]
     [SerializeField] private GameObject corpseStaticPrefab;
     [SerializeField] private GameObject corpseHeavyPrefab;
+    [SerializeField] private bool selfSacrificeSpawnsHeavy = true;
 
-    [Header("Restart Input")]
+    [Header("Inputs")]
+    [SerializeField] private InputAction selfSacrificeAction;
     [SerializeField] private InputAction restartAction;
 
     private Rigidbody2D _rb;
@@ -49,6 +52,11 @@ public class PlayerDeath : MonoBehaviour
             }
         }
 
+        if (selfSacrificeAction == null || selfSacrificeAction.bindings.Count == 0)
+        {
+            selfSacrificeAction = new InputAction("SelfSacrifice", InputActionType.Button, "<Keyboard>/e");
+        }
+
         if (restartAction == null || restartAction.bindings.Count == 0)
         {
             restartAction = new InputAction("Restart", InputActionType.Button, "<Keyboard>/r");
@@ -57,6 +65,12 @@ public class PlayerDeath : MonoBehaviour
 
     private void OnEnable()
     {
+        if (selfSacrificeAction != null)
+        {
+            selfSacrificeAction.performed += OnSelfSacrificePerformed;
+            selfSacrificeAction.Enable();
+        }
+
         if (restartAction != null)
         {
             restartAction.performed += OnRestartPerformed;
@@ -66,6 +80,12 @@ public class PlayerDeath : MonoBehaviour
 
     private void OnDisable()
     {
+        if (selfSacrificeAction != null)
+        {
+            selfSacrificeAction.performed -= OnSelfSacrificePerformed;
+            selfSacrificeAction.Disable();
+        }
+
         if (restartAction != null)
         {
             restartAction.performed -= OnRestartPerformed;
@@ -98,7 +118,26 @@ public class PlayerDeath : MonoBehaviour
         }
 
         _lastDeathTime = Time.time;
-        HandleDeath(other, hazard);
+        HandleDeath(other, hazard, false);
+    }
+
+    /// <summary>
+    /// Intentionally sacrifices the player at their current position without touching a hazard.
+    /// </summary>
+    public void TriggerSelfSacrifice()
+    {
+        if (_isOutOfLives)
+        {
+            return;
+        }
+
+        if (Time.time - _lastDeathTime < 0.05f)
+        {
+            return;
+        }
+
+        _lastDeathTime = Time.time;
+        HandleDeath(null, null, true);
     }
 
     /// <summary>
@@ -109,22 +148,38 @@ public class PlayerDeath : MonoBehaviour
         SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
     }
 
-    private void HandleDeath(Collider2D hazardCollider, Hazard hazard)
+    private void HandleDeath(Collider2D hazardCollider, Hazard hazard, bool isSelfSacrifice)
     {
         Vector2 preDeathVelocity = _rb != null ? _rb.linearVelocity : Vector2.zero;
 
-        bool disableSpike = hazard == null || hazard.DisableColliderOnHit;
-        if (disableSpike && hazardCollider != null)
+        // Immediately halt the player so they cannot move past the hazard on death.
+        if (_movement != null)
         {
-            hazardCollider.enabled = false;
+            _movement.ResetMovementState();
+        }
+        else if (_rb != null)
+        {
+            _rb.linearVelocity = Vector2.zero;
         }
 
-        bool useHeavy = hazard != null && hazard.SpawnHeavyCorpse;
+        if (!isSelfSacrifice)
+        {
+            bool disableSpike = hazard == null || hazard.DisableColliderOnHit;
+            if (disableSpike && hazardCollider != null)
+            {
+                hazardCollider.enabled = false;
+            }
+        }
+
+        bool useHeavy = isSelfSacrifice
+            ? (selfSacrificeSpawnsHeavy && corpseHeavyPrefab != null)
+            : (hazard != null && hazard.SpawnHeavyCorpse);
+
         GameObject prefabToSpawn = useHeavy ? corpseHeavyPrefab : corpseStaticPrefab;
 
         if (prefabToSpawn != null)
         {
-            Vector3 spawnPos = ComputeCorpseSpawnPosition(hazardCollider, useHeavy);
+            Vector3 spawnPos = ComputeCorpseSpawnPosition(hazardCollider, useHeavy, isSelfSacrifice);
             GameObject corpse = Instantiate(prefabToSpawn, spawnPos, Quaternion.identity);
 
             if (corpse.TryGetComponent<Collider2D>(out var corpseCol))
@@ -133,10 +188,21 @@ public class PlayerDeath : MonoBehaviour
                 corpseCol.isTrigger = false;
             }
 
-            if (useHeavy && hazard != null && hazard.InheritMomentum &&
-                corpse.TryGetComponent<Rigidbody2D>(out var corpseRb))
+            if (corpse.TryGetComponent<Rigidbody2D>(out var corpseRb))
             {
-                corpseRb.linearVelocity = preDeathVelocity;
+                if (useHeavy && hazard != null && hazard.InheritMomentum && !isSelfSacrifice)
+                {
+                    corpseRb.linearVelocity = preDeathVelocity;
+                }
+                else
+                {
+                    corpseRb.linearVelocity = Vector2.zero;
+                    corpseRb.angularVelocity = 0f;
+                    if (useHeavy)
+                    {
+                        corpseRb.constraints = RigidbodyConstraints2D.FreezePositionX | RigidbodyConstraints2D.FreezeRotation;
+                    }
+                }
             }
         }
 
@@ -164,14 +230,13 @@ public class PlayerDeath : MonoBehaviour
         RespawnPlayer();
     }
 
-    private Vector3 ComputeCorpseSpawnPosition(Collider2D hazardCollider, bool useHeavy)
+    private Vector3 ComputeCorpseSpawnPosition(Collider2D hazardCollider, bool useHeavy, bool isSelfSacrifice)
     {
-        if (useHeavy || hazardCollider == null)
+        if (isSelfSacrifice || useHeavy || hazardCollider == null)
         {
             return transform.position;
         }
 
-        // Spawn at the exact death position, ensuring it never gets placed below the trap's surface.
         float safeY = Mathf.Max(transform.position.y, hazardCollider.bounds.max.y + 0.05f);
         return new Vector3(transform.position.x, safeY, transform.position.z);
     }
@@ -191,6 +256,11 @@ public class PlayerDeath : MonoBehaviour
         {
             transform.position = spawnPoint.position;
         }
+    }
+
+    private void OnSelfSacrificePerformed(InputAction.CallbackContext context)
+    {
+        TriggerSelfSacrifice();
     }
 
     private void OnRestartPerformed(InputAction.CallbackContext context)
