@@ -1,0 +1,29 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <ui:Style src="project://database/Assets/UI/MainMenu.uss" />
+    <ui:VisualElement name="menu-root" class="menu-root">
+        <ui:VisualElement name="menu-card" class="menu-card">
+            <ui:Label name="menu-title" text="MAIN MENU" class="menu-title" />
+            <ui:VisualElement name="menu-buttons" class="menu-buttons">
+                <ui:Button name="play-button" text="Play" class="menu-button" />
+                <ui:Button name="setting-button" text="Setting" class="menu-button menu-button--secondary" />
+                <ui:Button name="credit-button" text="Credit" class="menu-button menu-button--secondary menu-button--last" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+        <ui:VisualElement name="settings-overlay" class="modal-overlay">
+            <ui:VisualElement name="settings-panel" class="modal-panel">
+                <ui:Label name="settings-title" text="Settings" class="modal-title" />
+                <ui:VisualElement name="settings-body" class="modal-body" />
+                <ui:Button name="settings-exit-button" text="Exit" class="modal-exit-button" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+        <ui:VisualElement name="credit-overlay" class="modal-overlay">
+            <ui:VisualElement name="credit-panel" class="modal-panel">
+                <ui:Label name="credit-title" text="Credit" class="modal-title" />
+                <ui:VisualElement name="credit-body" class="modal-body">
+                    <ui:Label name="credit-text" text="Gamitech" class="credit-text" />
+                </ui:VisualElement>
+                <ui:Button name="credit-exit-button" text="Exit" class="modal-exit-button" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>
