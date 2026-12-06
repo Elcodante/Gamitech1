@@ -179,6 +179,7 @@ namespace Gamitech.UI
         /// </summary>
         public void RestartLevel()
         {
+            if (SceneTransition.IsFading) return;
             AudioManager.Instance.PlaySFX("click");
             ClearSelection();
 
@@ -194,6 +195,7 @@ namespace Gamitech.UI
         /// </summary>
         public void BackToMainMenu()
         {
+            if (SceneTransition.IsFading) return;
             AudioManager.Instance.PlaySFX("click");
             ClearSelection();
 

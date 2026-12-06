@@ -56,14 +56,19 @@ namespace Gamitech.Audio
         [SerializeField] private SoundEntry[] sfxClips = new SoundEntry[]
         {
             new SoundEntry { id = "click", volume = 0.85f, loop = false },
-            new SoundEntry { id = "plate", volume = 0.9f, loop = false },
-            new SoundEntry { id = "gate", volume = 0.75f, loop = false },
-            new SoundEntry { id = "jump", volume = 1f, loop = false },
-            new SoundEntry { id = "footstep", volume = 0.7f, loop = false },
-            new SoundEntry { id = "land", volume = 0.55f, loop = false },
+            new SoundEntry { id = "plate", volume = 0.90f, loop = false },
+            new SoundEntry { id = "gate", volume = 0.70f, loop = false },
+            new SoundEntry { id = "door_open", volume = 0.55f, loop = false },
+            new SoundEntry { id = "jump", volume = 1.00f, loop = false },
+            new SoundEntry { id = "footstep", volume = 0.70f, loop = false },
+            new SoundEntry { id = "land", volume = 0.65f, loop = false },
             new SoundEntry { id = "spike_hit", volume = 0.95f, loop = false },
             new SoundEntry { id = "death", volume = 0.95f, loop = false },
             new SoundEntry { id = "self_sacrifice", volume = 0.95f, loop = false },
+            new SoundEntry { id = "respawn", volume = 1.00f, loop = false },
+            new SoundEntry { id = "lose", volume = 1.00f, loop = false },
+            new SoundEntry { id = "ui_hover", volume = 0.22f, loop = false },
+            new SoundEntry { id = "ui_close", volume = 1.00f, loop = false },
             new SoundEntry { id = "laser_active", volume = 0.045f, loop = true }
         };
 
@@ -75,6 +80,7 @@ namespace Gamitech.Audio
         private AudioSource _bgmSourceB;
         private AudioSource _activeBgmSource;
         private AudioSource _sfxSource;
+        private AudioSource _uiHoverSource;
         private AudioSource _loopSfxSource;
 
         private readonly System.Collections.Generic.HashSet<Hazard> _activeLasers = new System.Collections.Generic.HashSet<Hazard>();
@@ -83,6 +89,7 @@ namespace Gamitech.Audio
         private float _activeBgmTrackBaseVolume = 1f;
         private float _fadeWeight = 1f;
         private float _loopSfxBaseVolume = 0.045f;
+        private float _lastHoverSfxTime = -1f;
         private bool _prefsDirty;
         private float _prefsSaveTimer;
 
@@ -94,6 +101,12 @@ namespace Gamitech.Audio
         public float ActiveBgmOutputVolume => _activeBgmSource != null ? _activeBgmSource.volume : 0f;
         public SoundEntry[] BgmTracks => bgmTracks;
         public SoundEntry[] SfxClips => sfxClips;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatic()
+        {
+            _instance = null;
+        }
 
         private void Awake()
         {
@@ -169,7 +182,43 @@ namespace Gamitech.Audio
                 _activeBgmSource.Play();
             }
 
+            // Auto-cut UI hover clip after 0.5s so trailing silence in SFX_UIHover doesn't linger
+            if (_uiHoverSource != null && _uiHoverSource.isPlaying && _uiHoverSource.time >= 0.5f)
+            {
+                _uiHoverSource.Stop();
+            }
+
             UpdateLoopSfxState();
+        }
+
+        /// <summary>
+        /// Plays the UI hover tick cleanly on a dedicated voice with cooldown and no trailing silence.
+        /// </summary>
+        public bool PlayUIHover()
+        {
+            if (Time.unscaledTime - _lastHoverSfxTime < 0.06f || sfxClips == null || _uiHoverSource == null)
+            {
+                return false;
+            }
+
+            for (int i = 0; i < sfxClips.Length; i++)
+            {
+                if (string.Equals(sfxClips[i].id, "ui_hover", StringComparison.OrdinalIgnoreCase))
+                {
+                    if (sfxClips[i].clip != null)
+                    {
+                        _lastHoverSfxTime = Time.unscaledTime;
+                        _uiHoverSource.Stop();
+                        _uiHoverSource.clip = sfxClips[i].clip;
+                        _uiHoverSource.volume = MainVolume * SfxVolume * Mathf.Clamp01(sfxClips[i].volume > 0f ? sfxClips[i].volume : 0.22f);
+                        _uiHoverSource.pitch = 1f + UnityEngine.Random.Range(-0.04f, 0.04f);
+                        _uiHoverSource.Play();
+                    }
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         /// <summary>
@@ -496,6 +545,10 @@ namespace Gamitech.Audio
             _sfxSource = gameObject.AddComponent<AudioSource>();
             _sfxSource.playOnAwake = false;
             _sfxSource.loop = false;
+
+            _uiHoverSource = gameObject.AddComponent<AudioSource>();
+            _uiHoverSource.playOnAwake = false;
+            _uiHoverSource.loop = false;
 
             _loopSfxSource = gameObject.AddComponent<AudioSource>();
             _loopSfxSource.playOnAwake = false;

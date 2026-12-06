@@ -65,6 +65,7 @@ namespace Gamitech.UI
         /// </summary>
         public void PlayGame()
         {
+            if (SceneTransition.IsFading) return;
             AudioManager.Instance.PlaySFX("click");
             ClearSelection();
             if (!string.IsNullOrEmpty(gameplaySceneName))

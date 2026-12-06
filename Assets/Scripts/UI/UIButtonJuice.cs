@@ -1,3 +1,4 @@
+using Gamitech.Audio;
 using UnityEngine;
 using UnityEngine.EventSystems;
 
@@ -131,6 +132,10 @@ namespace Gamitech.UI
 
         public void OnPointerEnter(PointerEventData eventData)
         {
+            if (!_isHovered && !_isEntering)
+            {
+                AudioManager.Instance.PlayUIHover();
+            }
             _isHovered = true;
         }
 

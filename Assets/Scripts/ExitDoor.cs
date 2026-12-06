@@ -118,7 +118,6 @@ public class ExitDoor : MonoBehaviour
         }
 
         _completed = true;
-        AudioManager.Instance.PlaySFX("win");
 
         if (LevelCompleted != null)
         {
@@ -175,6 +174,7 @@ public class ExitDoor : MonoBehaviour
 
         if (!wasUnlocked && _isUnlocked && !immediate)
         {
+            AudioManager.Instance.PlaySFX("door_open");
             JuiceVFX.SpawnBurst(transform.position, unlockedColor, 14, 3.6f, 0.12f, 0.55f, -0.15f);
         }
     }

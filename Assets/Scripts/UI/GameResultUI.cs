@@ -1,4 +1,5 @@
 using System.Collections;
+using Gamitech.Audio;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -171,6 +172,7 @@ namespace Gamitech.UI
         public void ShowLose()
         {
             IsResultOpen = true;
+            AudioManager.Instance.PlaySFX("lose");
             if (winPanel != null)
             {
                 winPanel.SetActive(false);
@@ -203,6 +205,8 @@ namespace Gamitech.UI
 
         private void OnNextClicked()
         {
+            if (SceneTransition.IsFading) return;
+            AudioManager.Instance.PlaySFX("click");
             Time.timeScale = 1f;
             string targetScene = !string.IsNullOrEmpty(_nextSceneName) ? _nextSceneName : mainMenuSceneName;
             if (!string.IsNullOrEmpty(targetScene))
@@ -213,6 +217,8 @@ namespace Gamitech.UI
 
         private void OnMainMenuClicked()
         {
+            if (SceneTransition.IsFading) return;
+            AudioManager.Instance.PlaySFX("click");
             Time.timeScale = 1f;
             if (!string.IsNullOrEmpty(mainMenuSceneName))
             {
@@ -222,6 +228,8 @@ namespace Gamitech.UI
 
         private void OnRestartClicked()
         {
+            if (SceneTransition.IsFading) return;
+            AudioManager.Instance.PlaySFX("click");
             Time.timeScale = 1f;
             SceneTransition.LoadScene(SceneManager.GetActiveScene().buildIndex);
         }

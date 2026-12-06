@@ -63,8 +63,12 @@ MonoBehaviour:
     volume: 0.9
     loop: 0
   - id: gate
-    clip: {fileID: 8300000, guid: b1c2d3e4f5a64789b0123456789abc03, type: 3}
-    volume: 0.75
+    clip: {fileID: 8300000, guid: a57bbd039b9a4b84eb27ba958429e323, type: 3}
+    volume: 0.7
+    loop: 0
+  - id: door_open
+    clip: {fileID: 8300000, guid: 747050da109abcf46a2d3a2c3178bbe6, type: 3}
+    volume: 0.55
     loop: 0
   - id: jump
     clip: {fileID: 8300000, guid: b1c2d3e4f5a64789b0123456789abc04, type: 3}
@@ -75,8 +79,8 @@ MonoBehaviour:
     volume: 0.7
     loop: 0
   - id: land
-    clip: {fileID: 8300000, guid: b1c2d3e4f5a64789b0123456789abc05, type: 3}
-    volume: 0.55
+    clip: {fileID: 8300000, guid: a97120e7c66974146913110dd0a35864, type: 3}
+    volume: 0.65
     loop: 0
   - id: spike_hit
     clip: {fileID: 8300000, guid: b1c2d3e4f5a64789b0123456789abc07, type: 3}
@@ -89,6 +93,22 @@ MonoBehaviour:
   - id: self_sacrifice
     clip: {fileID: 8300000, guid: b1c2d3e4f5a64789b0123456789abc06, type: 3}
     volume: 0.95
+    loop: 0
+  - id: respawn
+    clip: {fileID: 8300000, guid: 9b2fdb297a7731740a63e03d910c097a, type: 3}
+    volume: 1
+    loop: 0
+  - id: lose
+    clip: {fileID: 8300000, guid: d185ff993e2a05042930fcf2d5165838, type: 3}
+    volume: 1
+    loop: 0
+  - id: ui_hover
+    clip: {fileID: 8300000, guid: b1d0fc322798b9044a68f47c42539c4f, type: 3}
+    volume: 0.22
+    loop: 0
+  - id: ui_close
+    clip: {fileID: 8300000, guid: 979cce70314a3a943b82476dc394fd12, type: 3}
+    volume: 1
     loop: 0
   - id: laser_active
     clip: {fileID: 8300000, guid: b1c2d3e4f5a64789b0123456789abc08, type: 3}

@@ -128,7 +128,7 @@ namespace Gamitech.UI
 
         private void OnTogglePerformed(InputAction.CallbackContext context)
         {
-            if (PauseMenuUI.IsGamePaused || GameResultUI.IsResultOpen)
+            if (PauseMenuUI.IsGamePaused || GameResultUI.IsResultOpen || SceneTransition.IsFading)
             {
                 return;
             }
