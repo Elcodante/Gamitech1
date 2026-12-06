@@ -15,6 +15,12 @@ namespace Gamitech.Juice
         private float _duration;
         private float _magnitude;
 
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatic()
+        {
+            _instance = null;
+        }
+
         private void Awake()
         {
             _instance = this;

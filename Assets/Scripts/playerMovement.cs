@@ -31,6 +31,7 @@ public class playerMovement : MonoBehaviour
 
     [Header("Dust & Afterimage VFX")]
     [SerializeField] private float runDustInterval = 0.18f;
+    [SerializeField] private float footstepInterval = 0.28f;
     [SerializeField] private float afterimageInterval = 0.06f;
 
     [Header("Ground Check")]
@@ -52,6 +53,7 @@ public class playerMovement : MonoBehaviour
     private float _coyoteTimer;
     private float _jumpBufferTimer;
     private float _runDustTimer;
+    private float _footstepTimer;
     private float _afterimageTimer;
     private bool _jumpCutRequested;
     private bool _wasGrounded;
@@ -271,10 +273,18 @@ public class playerMovement : MonoBehaviour
                 _runDustTimer = runDustInterval;
                 JuiceVFX.SpawnDust(GetFeetPosition(), 2, 0.9f, 0.09f);
             }
+
+            _footstepTimer -= Time.deltaTime;
+            if (_footstepTimer <= 0f)
+            {
+                _footstepTimer = footstepInterval;
+                AudioManager.Instance.PlaySFX("footstep");
+            }
         }
         else
         {
             _runDustTimer = 0f;
+            _footstepTimer = 0f;
         }
     }
 

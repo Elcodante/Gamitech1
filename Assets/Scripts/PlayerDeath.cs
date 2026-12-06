@@ -222,7 +222,7 @@ public class PlayerDeath : MonoBehaviour
 
         JuiceVFX.SpawnBurst(corpseSpawnPos, burstColor, 16, 4.8f, 0.16f, 0.42f, 1.1f);
         CameraShake.Trigger(deathShakeDuration, deathShakeMagnitude);
-        AudioManager.Instance.PlaySFX("death");
+        AudioManager.Instance.PlaySFX(isSelfSacrifice ? "self_sacrifice" : "spike_hit");
 
         if (_animator != null)
         {
@@ -384,11 +384,21 @@ public class PlayerDeath : MonoBehaviour
 
     private void OnSelfSacrificePerformed(InputAction.CallbackContext context)
     {
+        if (Gamitech.UI.PauseMenuUI.IsGamePaused || Gamitech.UI.GameResultUI.IsResultOpen || Gamitech.UI.SceneTransition.IsFading)
+        {
+            return;
+        }
+
         TriggerSelfSacrifice();
     }
 
     private void OnRestartPerformed(InputAction.CallbackContext context)
     {
+        if (Gamitech.UI.PauseMenuUI.IsGamePaused || Gamitech.UI.GameResultUI.IsResultOpen || Gamitech.UI.SceneTransition.IsFading)
+        {
+            return;
+        }
+
         RestartLevel();
     }
 }

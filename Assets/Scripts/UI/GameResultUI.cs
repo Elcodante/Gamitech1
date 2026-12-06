@@ -1,4 +1,5 @@
 using System.Collections;
+using Gamitech.Audio;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -28,10 +29,15 @@ namespace Gamitech.UI
         [SerializeField] private ExitDoor exitDoor;
 
         private string _nextSceneName;
-        private Transform _animatingCard;
         private Coroutine _slowMoCoroutine;
-        private float _popTimer;
-        private const float PopDuration = 0.20f;
+
+        public static bool IsResultOpen { get; private set; }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatic()
+        {
+            IsResultOpen = false;
+        }
 
         private void Awake()
         {
@@ -83,6 +89,7 @@ namespace Gamitech.UI
 
         private void OnDisable()
         {
+            IsResultOpen = false;
             if (_slowMoCoroutine != null)
             {
                 StopCoroutine(_slowMoCoroutine);
@@ -119,24 +126,12 @@ namespace Gamitech.UI
             }
         }
 
-        private void Update()
-        {
-            if (_popTimer <= 0f || _animatingCard == null)
-            {
-                return;
-            }
-
-            _popTimer = Mathf.Max(0f, _popTimer - Time.unscaledDeltaTime);
-            float t = 1f - (_popTimer / PopDuration);
-            float s = Mathf.Lerp(0.82f, 1.0f, t);
-            _animatingCard.localScale = new Vector3(s, s, 1f);
-        }
-
         /// <summary>
         /// Displays the Win panel with Next and Main Menu buttons.
         /// </summary>
         public void ShowWin(string nextSceneName)
         {
+            IsResultOpen = true;
             if (!string.IsNullOrEmpty(nextSceneName))
             {
                 _nextSceneName = nextSceneName;
@@ -150,7 +145,6 @@ namespace Gamitech.UI
             if (winPanel != null)
             {
                 winPanel.SetActive(true);
-                StartCardPop(winPanel.transform.Find("WinCard"));
             }
 
             FreezePlayer();
@@ -177,6 +171,8 @@ namespace Gamitech.UI
         /// </summary>
         public void ShowLose()
         {
+            IsResultOpen = true;
+            AudioManager.Instance.PlaySFX("lose");
             if (winPanel != null)
             {
                 winPanel.SetActive(false);
@@ -185,7 +181,6 @@ namespace Gamitech.UI
             if (losePanel != null)
             {
                 losePanel.SetActive(true);
-                StartCardPop(losePanel.transform.Find("LoseCard"));
             }
 
             FreezePlayer();
@@ -196,6 +191,7 @@ namespace Gamitech.UI
         /// </summary>
         public void HideAllPanels()
         {
+            IsResultOpen = false;
             if (winPanel != null)
             {
                 winPanel.SetActive(false);
@@ -207,18 +203,10 @@ namespace Gamitech.UI
             }
         }
 
-        private void StartCardPop(Transform card)
-        {
-            _animatingCard = card;
-            if (_animatingCard != null)
-            {
-                _animatingCard.localScale = new Vector3(0.82f, 0.82f, 1f);
-                _popTimer = PopDuration;
-            }
-        }
-
         private void OnNextClicked()
         {
+            if (SceneTransition.IsFading) return;
+            AudioManager.Instance.PlaySFX("click");
             Time.timeScale = 1f;
             string targetScene = !string.IsNullOrEmpty(_nextSceneName) ? _nextSceneName : mainMenuSceneName;
             if (!string.IsNullOrEmpty(targetScene))
@@ -229,6 +217,8 @@ namespace Gamitech.UI
 
         private void OnMainMenuClicked()
         {
+            if (SceneTransition.IsFading) return;
+            AudioManager.Instance.PlaySFX("click");
             Time.timeScale = 1f;
             if (!string.IsNullOrEmpty(mainMenuSceneName))
             {
@@ -238,6 +228,8 @@ namespace Gamitech.UI
 
         private void OnRestartClicked()
         {
+            if (SceneTransition.IsFading) return;
+            AudioManager.Instance.PlaySFX("click");
             Time.timeScale = 1f;
             SceneTransition.LoadScene(SceneManager.GetActiveScene().buildIndex);
         }
