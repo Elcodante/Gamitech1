@@ -1,5 +1,6 @@
 using Gamitech.Audio;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 
@@ -7,7 +8,7 @@ namespace Gamitech.UI
 {
     /// <summary>
     /// Controls the in-game top-right Pause button and Pause overlay panel
-    /// containing BGM/Main/SFX sliders, Resume, and Back to Main Menu.
+    /// containing BGM/Main/SFX controls, Resume, Restart, and Back to Main Menu.
     /// </summary>
     public class PauseMenuUI : MonoBehaviour
     {
@@ -18,6 +19,7 @@ namespace Gamitech.UI
         [SerializeField] private UnityEngine.UI.Button pauseButton;
         [SerializeField] private GameObject pausePanel;
         [SerializeField] private UnityEngine.UI.Button resumeButton;
+        [SerializeField] private UnityEngine.UI.Button restartButton;
         [SerializeField] private UnityEngine.UI.Button backToMainMenuButton;
         [SerializeField] private SettingsAudioUI settingsAudioUI;
 
@@ -31,11 +33,19 @@ namespace Gamitech.UI
         private ExitDoor _exitDoor;
         private bool _isPausedByThis;
 
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatic()
+        {
+            IsGamePaused = false;
+        }
+
         private void Awake()
         {
             if (pauseAction == null || pauseAction.bindings.Count == 0)
             {
-                pauseAction = new InputAction("Pause", InputActionType.Button, "<Keyboard>/escape");
+                pauseAction = new InputAction("Pause", InputActionType.Button);
+                pauseAction.AddBinding("<Keyboard>/escape");
+                pauseAction.AddBinding("<Keyboard>/p");
             }
 
             if (pausePanel != null)
@@ -52,20 +62,10 @@ namespace Gamitech.UI
             _playerDeath = FindAnyObjectByType<PlayerDeath>();
             _exitDoor = FindAnyObjectByType<ExitDoor>();
 
-            if (pauseButton != null)
-            {
-                pauseButton.onClick.AddListener(TogglePause);
-            }
-
-            if (resumeButton != null)
-            {
-                resumeButton.onClick.AddListener(ResumeGame);
-            }
-
-            if (backToMainMenuButton != null)
-            {
-                backToMainMenuButton.onClick.AddListener(BackToMainMenu);
-            }
+            if (pauseButton != null) pauseButton.onClick.AddListener(TogglePause);
+            if (resumeButton != null) resumeButton.onClick.AddListener(ResumeGame);
+            if (restartButton != null) restartButton.onClick.AddListener(RestartLevel);
+            if (backToMainMenuButton != null) backToMainMenuButton.onClick.AddListener(BackToMainMenu);
 
             if (pauseAction != null)
             {
@@ -83,20 +83,10 @@ namespace Gamitech.UI
                 _isPausedByThis = false;
             }
 
-            if (pauseButton != null)
-            {
-                pauseButton.onClick.RemoveListener(TogglePause);
-            }
-
-            if (resumeButton != null)
-            {
-                resumeButton.onClick.RemoveListener(ResumeGame);
-            }
-
-            if (backToMainMenuButton != null)
-            {
-                backToMainMenuButton.onClick.RemoveListener(BackToMainMenu);
-            }
+            if (pauseButton != null) pauseButton.onClick.RemoveListener(TogglePause);
+            if (resumeButton != null) resumeButton.onClick.RemoveListener(ResumeGame);
+            if (restartButton != null) restartButton.onClick.RemoveListener(RestartLevel);
+            if (backToMainMenuButton != null) backToMainMenuButton.onClick.RemoveListener(BackToMainMenu);
 
             if (pauseAction != null)
             {
@@ -125,12 +115,13 @@ namespace Gamitech.UI
         /// </summary>
         public void PauseGame()
         {
-            if (_playerDeath != null && _playerDeath.IsOutOfLives)
+            if (GameResultUI.IsResultOpen || (_playerDeath != null && _playerDeath.IsOutOfLives))
             {
                 return;
             }
 
             AudioManager.Instance.PlaySFX("click");
+            ClearSelection();
 
             _isPausedByThis = true;
             IsGamePaused = true;
@@ -163,6 +154,7 @@ namespace Gamitech.UI
         public void ResumeGame()
         {
             AudioManager.Instance.PlaySFX("click");
+            ClearSelection();
 
             _isPausedByThis = false;
             IsGamePaused = false;
@@ -173,8 +165,8 @@ namespace Gamitech.UI
                 pausePanel.SetActive(false);
             }
 
-            bool gameEnded = (_playerDeath != null && (_playerDeath.IsOutOfLives || _playerDeath.IsDyingOrRespawning)) ||
-                             (_exitDoor != null && _exitDoor.IsUnlocked && !gameObject.activeInHierarchy);
+            bool gameEnded = GameResultUI.IsResultOpen ||
+                             (_playerDeath != null && (_playerDeath.IsOutOfLives || _playerDeath.IsDyingOrRespawning));
 
             if (_playerMovement != null && !gameEnded)
             {
@@ -183,11 +175,27 @@ namespace Gamitech.UI
         }
 
         /// <summary>
+        /// Restores Time.timeScale and restarts the active level.
+        /// </summary>
+        public void RestartLevel()
+        {
+            AudioManager.Instance.PlaySFX("click");
+            ClearSelection();
+
+            _isPausedByThis = false;
+            IsGamePaused = false;
+            Time.timeScale = 1f;
+
+            SceneTransition.LoadScene(SceneManager.GetActiveScene().buildIndex);
+        }
+
+        /// <summary>
         /// Restores Time.timeScale and returns to the MainMenu scene.
         /// </summary>
         public void BackToMainMenu()
         {
             AudioManager.Instance.PlaySFX("click");
+            ClearSelection();
 
             _isPausedByThis = false;
             IsGamePaused = false;
@@ -203,6 +211,13 @@ namespace Gamitech.UI
         {
             TogglePause();
         }
+
+        private static void ClearSelection()
+        {
+            if (EventSystem.current != null)
+            {
+                EventSystem.current.SetSelectedGameObject(null);
+            }
+        }
     }
 }
-

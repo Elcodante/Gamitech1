@@ -1,10 +1,10 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
     <ui:Style src="project://database/Assets/UI/LevelHUD.uss" />
     <ui:VisualElement name="hud-root" class="hud-root" picking-mode="Ignore">
-        <ui:VisualElement name="hud-bar" class="hud-bar" picking-mode="Ignore">
-            <ui:Label name="lives-label" text="Nyawa: 2 / 2" class="hud-lives" picking-mode="Ignore" />
-            <ui:Label name="level-label" text="Level 1" class="hud-label" picking-mode="Ignore" />
-            <ui:Label name="status-label" text="A/D: Gerak | Space: Loncat | R: Restart" class="hud-status" picking-mode="Ignore" />
+        <ui:VisualElement name="critical-vignette" class="hud-vignette" picking-mode="Ignore" />
+        <ui:VisualElement name="hearts-container" class="hud-hearts" picking-mode="Ignore">
+            <ui:VisualElement name="heart-0" class="hud-heart hud-heart--full" picking-mode="Ignore" />
+            <ui:VisualElement name="heart-1" class="hud-heart hud-heart--full" picking-mode="Ignore" />
         </ui:VisualElement>
     </ui:VisualElement>
 </ui:UXML>

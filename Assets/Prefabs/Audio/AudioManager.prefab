@@ -46,44 +46,53 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Gamitech.Audio.AudioManager
   bgmTracks:
   - id: menu
-    clip: {fileID: 8300000, guid: dbcc5323baa4c4a40b247cc3278b1355, type: 3}
+    clip: {fileID: 8300000, guid: b1c2d3e4f5a64789b0123456789abc01, type: 3}
     volume: 0.65
     loop: 1
   - id: gameplay
-    clip: {fileID: 8300000, guid: 0578f1e0f6cd04643b37cb1511b63ae6, type: 3}
+    clip: {fileID: 8300000, guid: b1c2d3e4f5a64789b0123456789abc02, type: 3}
     volume: 0.65
     loop: 1
   sfxClips:
   - id: click
-    clip: {fileID: 8300000, guid: 4c8a57229874e304aa7e03b9ed7f4cd4, type: 3}
+    clip: {fileID: 8300000, guid: b1c2d3e4f5a64789b0123456789abc03, type: 3}
     volume: 0.85
-    loop: 0
-  - id: jump
-    clip: {fileID: 8300000, guid: cede2d2885dcedd40a70617cffc24450, type: 3}
-    volume: 0.8
-    loop: 0
-  - id: death
-    clip: {fileID: 8300000, guid: 041729e2117344b4aba8ddc6b67d7836, type: 3}
-    volume: 0.9
     loop: 0
   - id: plate
-    clip: {fileID: 8300000, guid: 5488e92ba56ac5045a930080a1eb7472, type: 3}
-    volume: 0.85
-    loop: 0
-  - id: win
-    clip: {fileID: 8300000, guid: 85473e0527541594096b0925d22ba9d3, type: 3}
+    clip: {fileID: 8300000, guid: b1c2d3e4f5a64789b0123456789abc03, type: 3}
     volume: 0.9
     loop: 0
-  - id: land
-    clip: {fileID: 8300000, guid: fe6e4793db89d6f4faadd1fa4593913d, type: 3}
+  - id: gate
+    clip: {fileID: 8300000, guid: b1c2d3e4f5a64789b0123456789abc03, type: 3}
+    volume: 0.75
+    loop: 0
+  - id: jump
+    clip: {fileID: 8300000, guid: b1c2d3e4f5a64789b0123456789abc04, type: 3}
+    volume: 1
+    loop: 0
+  - id: footstep
+    clip: {fileID: 8300000, guid: b1c2d3e4f5a64789b0123456789abc05, type: 3}
     volume: 0.7
     loop: 0
-  - id: gate
-    clip: {fileID: 8300000, guid: 810e87c8e0426594db77586742da47b0, type: 3}
-    volume: 0.8
+  - id: land
+    clip: {fileID: 8300000, guid: b1c2d3e4f5a64789b0123456789abc05, type: 3}
+    volume: 0.55
     loop: 0
-  - id: respawn
-    clip: {fileID: 8300000, guid: 911457291c553fa4b86ffe322f51d28b, type: 3}
-    volume: 0.85
+  - id: spike_hit
+    clip: {fileID: 8300000, guid: b1c2d3e4f5a64789b0123456789abc07, type: 3}
+    volume: 0.95
     loop: 0
+  - id: death
+    clip: {fileID: 8300000, guid: b1c2d3e4f5a64789b0123456789abc07, type: 3}
+    volume: 0.95
+    loop: 0
+  - id: self_sacrifice
+    clip: {fileID: 8300000, guid: b1c2d3e4f5a64789b0123456789abc06, type: 3}
+    volume: 0.95
+    loop: 0
+  - id: laser_active
+    clip: {fileID: 8300000, guid: b1c2d3e4f5a64789b0123456789abc08, type: 3}
+    volume: 0.045
+    loop: 1
   defaultFadeDuration: 0.75
+  sfxPitchVariation: 0.07

@@ -83,7 +83,7 @@ BoxCollider2D:
     drawMode: 0
     adaptiveTiling: 0
   m_AutoTiling: 0
-  m_Size: {x: 0.65, y: 0.9}
+  m_Size: {x: 0.36, y: 0.9}
   m_EdgeRadius: 0
 --- !u!50 &9006241068483973926
 Rigidbody2D:
@@ -133,6 +133,8 @@ MonoBehaviour:
   landSquashScale: {x: 1.18, y: 0.85}
   squashRecoverSpeed: 14
   runDustInterval: 0.18
+  footstepInterval: 0.28
+  afterimageInterval: 0.06
   groundCheck: {fileID: 8873221309343286108}
   groundCheckSize: {x: 0.55, y: 0.14}
   groundLayer:
@@ -175,6 +177,8 @@ MonoBehaviour:
   corpseStaticPrefab: {fileID: 9022775914984052710, guid: ea311688419cc9946b59390ca333e430, type: 3}
   corpseHeavyPrefab: {fileID: 1809200208131366157, guid: c1f67865c691eb0448d30356f42549b9, type: 3}
   selfSacrificeSpawnsHeavy: 1
+  deadAnimDuration: 0.625
+  respawnAnimDuration: 0.625
   hitstopDuration: 0.05
   deathShakeDuration: 0.16
   deathShakeMagnitude: 0.14
@@ -355,8 +359,8 @@ MonoBehaviour:
     serializedVersion: 0
     m_Bits: 1
   m_LocalBounds:
-    m_Center: {x: 0, y: 0, z: 0}
-    m_Extent: {x: 0, y: 0, z: 0}
+    m_Center: {x: 0, y: -0.00000011920929, z: 0}
+    m_Extent: {x: 0.9985302, y: 0.99853027, z: 0}
   m_PointLightInnerAngle: 360
   m_PointLightOuterAngle: 360
   m_PointLightInnerRadius: 0.64000005

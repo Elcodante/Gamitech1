@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using Gamitech.Audio;
 using Gamitech.Juice;
 using UnityEngine;
@@ -24,6 +25,7 @@ public class ExitDoor : MonoBehaviour
     private SpriteSequenceAnimator _sequenceAnimator;
     private TMPro.TextMeshPro _plateCounterText;
     private MaterialPropertyBlock _propBlock;
+    private Coroutine _autoOpenCoroutine;
     private bool _isUnlocked;
     private bool _completed;
     private bool _initialized;
@@ -63,12 +65,33 @@ public class ExitDoor : MonoBehaviour
             }
         }
 
-        RefreshUnlockState(true);
+        bool hasPlates = requiredPlates != null && requiredPlates.Length > 0;
+        if (hasPlates)
+        {
+            RefreshUnlockState(true);
+        }
+        else
+        {
+            // Start closed so the opening animation + blue particles play once the level is ready.
+            _isUnlocked = false;
+            ApplyDoorVisuals(false, true, 0, 0);
+            if (gameObject.activeInHierarchy)
+            {
+                if (_autoOpenCoroutine != null) StopCoroutine(_autoOpenCoroutine);
+                _autoOpenCoroutine = StartCoroutine(OpenOnLevelStartRoutine());
+            }
+        }
         _initialized = true;
     }
 
     private void OnDisable()
     {
+        if (_autoOpenCoroutine != null)
+        {
+            StopCoroutine(_autoOpenCoroutine);
+            _autoOpenCoroutine = null;
+        }
+
         if (requiredPlates != null)
         {
             foreach (PressurePlate plate in requiredPlates)
@@ -109,6 +132,18 @@ public class ExitDoor : MonoBehaviour
         }
     }
 
+    private IEnumerator OpenOnLevelStartRoutine()
+    {
+        yield return null;
+        while (Gamitech.UI.SceneTransition.IsFading)
+        {
+            yield return null;
+        }
+
+        RefreshUnlockState(false);
+        _autoOpenCoroutine = null;
+    }
+
     private void OnPlateStateChanged(bool _)
     {
         RefreshUnlockState(!_initialized);
@@ -116,6 +151,7 @@ public class ExitDoor : MonoBehaviour
 
     private void RefreshUnlockState(bool immediate = false)
     {
+        bool wasUnlocked = _isUnlocked;
         bool unlocked = true;
         int pressedCount = 0;
         int totalCount = requiredPlates != null ? requiredPlates.Length : 0;
@@ -135,10 +171,19 @@ public class ExitDoor : MonoBehaviour
         }
 
         _isUnlocked = unlocked;
+        ApplyDoorVisuals(_isUnlocked, immediate, pressedCount, totalCount);
 
+        if (!wasUnlocked && _isUnlocked && !immediate)
+        {
+            JuiceVFX.SpawnBurst(transform.position, unlockedColor, 14, 3.6f, 0.12f, 0.55f, -0.15f);
+        }
+    }
+
+    private void ApplyDoorVisuals(bool unlocked, bool immediate, int pressedCount, int totalCount)
+    {
         if (_plateCounterText != null)
         {
-            bool showCounter = totalCount > 0 && !_isUnlocked;
+            bool showCounter = totalCount > 0 && !unlocked;
             _plateCounterText.gameObject.SetActive(showCounter);
             if (showCounter)
             {
@@ -148,14 +193,14 @@ public class ExitDoor : MonoBehaviour
 
         if (_sequenceAnimator != null)
         {
-            _sequenceAnimator.SetActivated(_isUnlocked, immediate);
+            _sequenceAnimator.SetActivated(unlocked, immediate);
             if (_spriteRenderer != null)
             {
                 _spriteRenderer.color = Color.white;
             }
         }
 
-        Color targetColor = _isUnlocked ? unlockedColor : lockedColor;
+        Color targetColor = unlocked ? unlockedColor : lockedColor;
         if (_sequenceAnimator == null)
         {
             if (_spriteRenderer != null)
@@ -174,16 +219,16 @@ public class ExitDoor : MonoBehaviour
         if (_light2D != null)
         {
             _light2D.color = targetColor;
-            _light2D.intensity = _isUnlocked ? 1.6f : 0.25f;
+            _light2D.intensity = unlocked ? 1.6f : 0.25f;
         }
 
         if (_sparkleParticles != null)
         {
-            if (_isUnlocked && !_sparkleParticles.isPlaying)
+            if (unlocked && !_sparkleParticles.isPlaying)
             {
                 _sparkleParticles.Play();
             }
-            else if (!_isUnlocked && _sparkleParticles.isPlaying)
+            else if (!unlocked && _sparkleParticles.isPlaying)
             {
                 _sparkleParticles.Stop(true, ParticleSystemStopBehavior.StopEmitting);
             }

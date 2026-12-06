@@ -1,3 +1,4 @@
+using Gamitech.Audio;
 using UnityEngine;
 
 /// <summary>
@@ -23,6 +24,26 @@ public class Hazard : MonoBehaviour
     public bool SpawnHeavyCorpse => spawnHeavyCorpse;
     public bool InheritMomentum => inheritMomentum;
     public float StaticCorpseTopOffset => staticCorpseTopOffset;
+
+    private void OnEnable()
+    {
+        if (hazardType == HazardType.Laser && Application.isPlaying)
+        {
+            AudioManager.Instance.RegisterLaserSource(this);
+        }
+    }
+
+    private void OnDisable()
+    {
+        if (hazardType == HazardType.Laser && Application.isPlaying)
+        {
+            AudioManager am = FindAnyObjectByType<AudioManager>();
+            if (am != null)
+            {
+                am.UnregisterLaserSource(this);
+            }
+        }
+    }
 
     /// <summary>
     /// Configures hazard behavior in code or editor setup.

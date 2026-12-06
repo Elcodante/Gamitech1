@@ -49,17 +49,22 @@ namespace Gamitech.Audio
         [Header("Audio Arrays (Lookup by ID)")]
         [SerializeField] private SoundEntry[] bgmTracks = new SoundEntry[]
         {
-            new SoundEntry { id = "menu", volume = 0.8f, loop = true },
-            new SoundEntry { id = "gameplay", volume = 0.8f, loop = true }
+            new SoundEntry { id = "menu", volume = 0.65f, loop = true },
+            new SoundEntry { id = "gameplay", volume = 0.65f, loop = true }
         };
 
         [SerializeField] private SoundEntry[] sfxClips = new SoundEntry[]
         {
-            new SoundEntry { id = "click", volume = 1f, loop = false },
-            new SoundEntry { id = "jump", volume = 0.85f, loop = false },
-            new SoundEntry { id = "death", volume = 1f, loop = false },
+            new SoundEntry { id = "click", volume = 0.85f, loop = false },
             new SoundEntry { id = "plate", volume = 0.9f, loop = false },
-            new SoundEntry { id = "win", volume = 1f, loop = false }
+            new SoundEntry { id = "gate", volume = 0.75f, loop = false },
+            new SoundEntry { id = "jump", volume = 1f, loop = false },
+            new SoundEntry { id = "footstep", volume = 0.7f, loop = false },
+            new SoundEntry { id = "land", volume = 0.55f, loop = false },
+            new SoundEntry { id = "spike_hit", volume = 0.95f, loop = false },
+            new SoundEntry { id = "death", volume = 0.95f, loop = false },
+            new SoundEntry { id = "self_sacrifice", volume = 0.95f, loop = false },
+            new SoundEntry { id = "laser_active", volume = 0.045f, loop = true }
         };
 
         [Header("Transition & Pitch")]
@@ -70,11 +75,16 @@ namespace Gamitech.Audio
         private AudioSource _bgmSourceB;
         private AudioSource _activeBgmSource;
         private AudioSource _sfxSource;
+        private AudioSource _loopSfxSource;
 
+        private readonly System.Collections.Generic.HashSet<Hazard> _activeLasers = new System.Collections.Generic.HashSet<Hazard>();
         private Coroutine _fadeCoroutine;
         private string _currentBgmId;
         private float _activeBgmTrackBaseVolume = 1f;
         private float _fadeWeight = 1f;
+        private float _loopSfxBaseVolume = 0.045f;
+        private bool _prefsDirty;
+        private float _prefsSaveTimer;
 
         public float MainVolume { get; private set; } = 1f;
         public float BgmVolume { get; private set; } = 1f;
@@ -99,24 +109,79 @@ namespace Gamitech.Audio
             InitializeAudioSources();
             LoadVolumes();
             ApplyActiveBgmVolume();
+            UnityEngine.SceneManagement.SceneManager.sceneUnloaded += OnSceneUnloaded;
         }
 
         private void OnDestroy()
         {
+            UnityEngine.SceneManagement.SceneManager.sceneUnloaded -= OnSceneUnloaded;
+
+            if (_prefsDirty)
+            {
+                PlayerPrefs.Save();
+                _prefsDirty = false;
+            }
+
             if (_instance == this)
             {
                 _instance = null;
             }
         }
 
+        private void OnSceneUnloaded(UnityEngine.SceneManagement.Scene scene)
+        {
+            _activeLasers.RemoveWhere(h => h == null || !h.isActiveAndEnabled);
+            UpdateLoopSfxState();
+        }
+
         /// <summary>
-        /// Sets master/main volume (0..1) and updates active BGM output immediately.
+        /// Stops all active looping hazard SFX and clears registered laser sources.
+        /// </summary>
+        public void StopAllLoopSfx()
+        {
+            _activeLasers.Clear();
+            if (_loopSfxSource != null)
+            {
+                _loopSfxSource.Stop();
+            }
+        }
+
+        private void Update()
+        {
+            // Debounced PlayerPrefs flush so WebGL IndexedDB persists slider changes reliably.
+            if (_prefsDirty)
+            {
+                _prefsSaveTimer -= Time.unscaledDeltaTime;
+                if (_prefsSaveTimer <= 0f)
+                {
+                    _prefsDirty = false;
+                    PlayerPrefs.Save();
+                }
+            }
+
+            // WebGL browser autoplay policy may suspend AudioContext until first user input.
+            if (_activeBgmSource != null && !string.IsNullOrEmpty(_currentBgmId) &&
+                _activeBgmSource.clip != null && !_activeBgmSource.isPlaying &&
+                UnityEngine.InputSystem.Pointer.current != null &&
+                (UnityEngine.InputSystem.Pointer.current.press.wasPressedThisFrame ||
+                 (UnityEngine.InputSystem.Keyboard.current != null && UnityEngine.InputSystem.Keyboard.current.anyKey.wasPressedThisFrame)))
+            {
+                _activeBgmSource.Play();
+            }
+
+            UpdateLoopSfxState();
+        }
+
+        /// <summary>
+        /// Sets master/main volume (0..1) and updates active BGM and loop SFX output immediately.
         /// </summary>
         public void SetMainVolume(float value)
         {
             MainVolume = Mathf.Clamp01(value);
             PlayerPrefs.SetFloat(PrefMainVolume, MainVolume);
+            MarkPrefsDirty();
             ApplyActiveBgmVolume();
+            ApplyLoopSfxVolume();
         }
 
         /// <summary>
@@ -126,6 +191,7 @@ namespace Gamitech.Audio
         {
             BgmVolume = Mathf.Clamp01(value);
             PlayerPrefs.SetFloat(PrefBgmVolume, BgmVolume);
+            MarkPrefsDirty();
             ApplyActiveBgmVolume();
         }
 
@@ -136,6 +202,35 @@ namespace Gamitech.Audio
         {
             SfxVolume = Mathf.Clamp01(value);
             PlayerPrefs.SetFloat(PrefSfxVolume, SfxVolume);
+            MarkPrefsDirty();
+            ApplyLoopSfxVolume();
+        }
+
+        /// <summary>
+        /// Registers an active laser hazard so the shared looping laser SFX plays while lasers exist.
+        /// </summary>
+        public void RegisterLaserSource(Hazard laser)
+        {
+            if (laser != null)
+            {
+                _activeLasers.Add(laser);
+            }
+            UpdateLoopSfxState();
+        }
+
+        /// <summary>
+        /// Unregisters a laser hazard when disabled or destroyed.
+        /// </summary>
+        public void UnregisterLaserSource(Hazard laser)
+        {
+            _activeLasers.Remove(laser);
+            UpdateLoopSfxState();
+        }
+
+        private void MarkPrefsDirty()
+        {
+            _prefsDirty = true;
+            _prefsSaveTimer = 0.25f;
         }
 
         /// <summary>
@@ -321,6 +416,73 @@ namespace Gamitech.Audio
             }
         }
 
+        private void ApplyLoopSfxVolume()
+        {
+            if (_loopSfxSource != null)
+            {
+                _loopSfxSource.volume = MainVolume * SfxVolume * _loopSfxBaseVolume;
+            }
+        }
+
+        private void UpdateLoopSfxState()
+        {
+            if (_loopSfxSource == null)
+            {
+                return;
+            }
+
+            _activeLasers.RemoveWhere(h => h == null || !h.isActiveAndEnabled);
+
+            if (_activeLasers.Count == 0)
+            {
+                if (_loopSfxSource.isPlaying)
+                {
+                    _loopSfxSource.Stop();
+                }
+                return;
+            }
+
+            bool blockedByState = Time.timeScale <= 0.01f ||
+                                  Gamitech.UI.PauseMenuUI.IsGamePaused ||
+                                  Gamitech.UI.GameResultUI.IsResultOpen ||
+                                  Gamitech.UI.SceneTransition.IsFading;
+
+            if (blockedByState)
+            {
+                if (Gamitech.UI.SceneTransition.IsFading)
+                {
+                    _loopSfxSource.Stop();
+                }
+                else if (_loopSfxSource.isPlaying)
+                {
+                    _loopSfxSource.Pause();
+                }
+                return;
+            }
+
+            if (sfxClips != null)
+            {
+                for (int i = 0; i < sfxClips.Length; i++)
+                {
+                    if (string.Equals(sfxClips[i].id, "laser_active", StringComparison.OrdinalIgnoreCase) && sfxClips[i].clip != null)
+                    {
+                        if (_loopSfxSource.clip != sfxClips[i].clip)
+                        {
+                            _loopSfxSource.clip = sfxClips[i].clip;
+                        }
+                        _loopSfxBaseVolume = sfxClips[i].volume > 0f ? sfxClips[i].volume : 0.045f;
+                        break;
+                    }
+                }
+            }
+
+            ApplyLoopSfxVolume();
+            if (_loopSfxSource.clip != null && !_loopSfxSource.isPlaying)
+            {
+                _loopSfxSource.Play();
+            }
+        }
+
         private void InitializeAudioSources()
         {
             _bgmSourceA = gameObject.AddComponent<AudioSource>();
@@ -334,6 +496,10 @@ namespace Gamitech.Audio
             _sfxSource = gameObject.AddComponent<AudioSource>();
             _sfxSource.playOnAwake = false;
             _sfxSource.loop = false;
+
+            _loopSfxSource = gameObject.AddComponent<AudioSource>();
+            _loopSfxSource.playOnAwake = false;
+            _loopSfxSource.loop = true;
 
             _activeBgmSource = _bgmSourceA;
         }
